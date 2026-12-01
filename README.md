@@ -4,6 +4,8 @@
 
 [![Deploy with Clawnify](https://app.clawnify.com/deploy-button.svg)](https://app.clawnify.com/deploy?repo=clawnify/OpenTripPlanner)
 
+Part of the [Clawnify v1 library](https://www.clawnify.com/v1/travel-itinerary-planner?utm_source=github&utm_medium=readme&utm_campaign=OpenTripPlanner): working internal apps you add to your workspace and adapt to your business.
+
 Open-source **trip planner & map place tracker** — a self-hosted alternative to Wanderlog, TripIt, and Roadtrippers. Save the places you want to visit on an interactive map, track what you've seen and loved, and build day-by-day itineraries that draw your route across the map.
 
 > Built on the [Clawnify](https://clawnify.com) template format. Deploy your own copy in minutes, customize freely, own the data.
