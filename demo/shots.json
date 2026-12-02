@@ -1,0 +1,92 @@
+{
+  "shots": [
+    {
+      "name": "trips",
+      "caption": "Every trip as a card, with where it goes, its dates and how many days and stops it has.",
+      "path": "/trips",
+      "steps": []
+    },
+    {
+      "name": "itinerary",
+      "caption": "A trip day by day: each stop with its arrival time, how long it takes and a note.",
+      "path": "/trips/1",
+      "steps": [
+        {
+          "scroll": {
+            "by": 690
+          }
+        }
+      ]
+    },
+    {
+      "name": "place",
+      "caption": "Open a saved place to change its category, price, rating and notes.",
+      "path": "/places",
+      "steps": [
+        {
+          "click": {
+            "text": "Harbour Food Hall"
+          }
+        }
+      ]
+    },
+    {
+      "name": "new-trip",
+      "caption": "Start a trip with its destination, dates, a colour and notes.",
+      "path": "/trips",
+      "steps": [
+        {
+          "click": {
+            "text": "New trip"
+          }
+        }
+      ]
+    },
+    {
+      "name": "add-stop-video",
+      "caption": "Find a saved place and add it to a day of the trip.",
+      "alt": "A recording of a trip's itinerary: the cursor opens Add stop on day 1, searches the saved places for 'view', picks Old Town Viewpoint and adds it, and the stop appears at the end of day 1.",
+      "video": true,
+      "path": "/trips/1",
+      "steps": [
+        {
+          "scroll": {
+            "by": 650
+          },
+          "seconds": 1
+        },
+        {
+          "click": {
+            "text": "Stop",
+            "selector": "button"
+          },
+          "seconds": 1
+        },
+        {
+          "type": {
+            "into": {
+              "selector": "[role=dialog] [placeholder=\"Search saved places…\"]"
+            },
+            "text": "view",
+            "frames": 6
+          },
+          "seconds": 1
+        },
+        {
+          "click": {
+            "text": "Old Town Viewpoint",
+            "selector": "[role=dialog] button"
+          },
+          "seconds": 1.2
+        },
+        {
+          "click": {
+            "text": "Add stop",
+            "selector": "[role=dialog] button"
+          },
+          "seconds": 3.5
+        }
+      ]
+    }
+  ]
+}
