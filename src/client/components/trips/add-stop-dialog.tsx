@@ -63,27 +63,27 @@ export function AddStopDialog({ open, onOpenChange, dayId, onAdded }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Add stop</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={(e) => { e.preventDefault(); void save(); }} className="contents">
         <div className="grid gap-3">
-          <div>
+          <div className="grid gap-1.5">
             <Label htmlFor="stop-search">Place</Label>
             <Input id="stop-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search saved places…" />
           </div>
 
-          <div className="max-h-56 overflow-y-auto rounded-md border">
+          <div className="max-h-56 overflow-y-auto rounded-md shadow-edge">
             {matches.length === 0 ? (
               <p className="p-4 text-center text-sm text-muted-foreground">
                 {app.pois.length === 0 ? "No saved places yet. Add places on the map first." : "No matches."}
               </p>
             ) : (
-              <ul className="divide-y">
+              <ul>
                 {matches.map((p: Poi) => (
-                  <li key={p.id}>
+                  <li key={p.id} className="border-b border-rule last:border-0">
                     <button
                       type="button"
                       onClick={() => setPoiId(p.id)}
@@ -91,12 +91,12 @@ export function AddStopDialog({ open, onOpenChange, dayId, onAdded }: Props) {
                       aria-label={`Select ${p.name}`}
                       className={cn(
                         "flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors",
-                        poiId === p.id ? "bg-primary/10" : "hover:bg-secondary",
+                        poiId === p.id ? "bg-secondary font-medium" : "hover:bg-secondary",
                       )}
                     >
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{p.name}</span>
-                        {p.address && <span className="block truncate text-xs text-muted-foreground">{p.address}</span>}
+                        {p.address && <span className="block truncate text-[0.8125rem] text-muted-foreground">{p.address}</span>}
                       </span>
                       <CategoryChip name={p.category_name} color={p.category_color} icon={p.category_icon} />
                     </button>
@@ -107,16 +107,16 @@ export function AddStopDialog({ open, onOpenChange, dayId, onAdded }: Props) {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
+            <div className="grid gap-1.5">
               <Label htmlFor="stop-time">Arrive time</Label>
               <Input id="stop-time" type="time" value={arriveTime} onChange={(e) => setArriveTime(e.target.value)} />
             </div>
-            <div>
+            <div className="grid gap-1.5">
               <Label htmlFor="stop-dur">Duration (min)</Label>
               <Input id="stop-dur" type="number" min={0} value={durationMin} onChange={(e) => setDurationMin(e.target.value)} />
             </div>
           </div>
-          <div>
+          <div className="grid gap-1.5">
             <Label htmlFor="stop-note">Note</Label>
             <Input id="stop-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" />
           </div>
@@ -124,7 +124,7 @@ export function AddStopDialog({ open, onOpenChange, dayId, onAdded }: Props) {
 
         <DialogFooter>
           <DialogClose asChild>
-            <Button type="button" variant="outline">Cancel</Button>
+            <Button type="button" variant="ghost">Cancel</Button>
           </DialogClose>
           <Button type="submit" disabled={saving || !poiId}>Add stop</Button>
         </DialogFooter>

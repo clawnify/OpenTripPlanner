@@ -10,6 +10,9 @@ import { TripPage } from "./components/trips/trip-page";
 import { PlacesPage } from "./components/places/places-page";
 import { CategoriesPage } from "./components/categories/categories-page";
 import { SettingsPage } from "./components/settings/settings-page";
+import { Button } from "./components/ui/button";
+import { PageSkeleton } from "./components/ui/skeleton";
+import { TooltipProvider } from "./components/ui/tooltip";
 
 export function App() {
   const state = useAppState();
@@ -26,13 +29,13 @@ export function App() {
 
   return (
     <AppContext.Provider value={state}>
-      <div className="flex h-screen min-h-0 overflow-hidden">
+      <TooltipProvider delayDuration={300}>
+      {/* A row from 768px; on a phone the navigation is a strip above the page. */}
+      <div className="flex h-dvh min-h-0 flex-col overflow-hidden md:flex-row">
         <Sidebar route={route} navigate={navigate} />
-        <main className="flex flex-1 flex-col overflow-hidden">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {state.loading ? (
-            <div className="flex flex-1 items-center justify-center text-muted-foreground">
-              Loading…
-            </div>
+            <PageSkeleton />
           ) : (
             <>
               {route.name === "map" && <MapPage />}
@@ -42,22 +45,18 @@ export function App() {
               {route.name === "categories" && <CategoriesPage />}
               {route.name === "settings" && <SettingsPage />}
               {route.name === "not-found" && (
-                <Placeholder title="Not found" message="That page doesn't exist." />
+                <div className="flex flex-1 flex-col items-center justify-center gap-3 p-12 text-center">
+                  <h1 className="text-[0.9375rem] font-semibold">Not found</h1>
+                  <p className="text-sm text-muted-foreground">That page doesn't exist.</p>
+                  <Button variant="outline" onClick={() => navigate("/map")}>Go to the map</Button>
+                </div>
               )}
             </>
           )}
         </main>
         <ErrorBanner />
       </div>
+      </TooltipProvider>
     </AppContext.Provider>
-  );
-}
-
-function Placeholder({ title, message }: { title: string; message: string }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 p-12 text-center">
-      <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-      <p className="text-sm text-muted-foreground">{message}</p>
-    </div>
   );
 }

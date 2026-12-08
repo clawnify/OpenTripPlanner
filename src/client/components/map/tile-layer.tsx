@@ -20,7 +20,7 @@ export function MapTiles({ url, attribution }: { url: string; attribution: strin
         eventHandlers={{ tileerror: () => setFailed(true) }}
       />
       {failed && (
-        <div className="pointer-events-none absolute bottom-6 left-1/2 z-[1000] -translate-x-1/2 rounded-md border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm">
+        <div className="pointer-events-none absolute bottom-6 left-1/2 z-[1000] -translate-x-1/2 rounded-md bg-popover px-3 py-1.5 text-[0.8125rem] text-muted-foreground shadow-float">
           Map tiles can't load here. Places and routes still show.
         </div>
       )}
