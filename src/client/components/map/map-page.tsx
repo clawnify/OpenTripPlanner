@@ -82,9 +82,9 @@ export function MapPage() {
 
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
-      <header className="flex h-14 shrink-0 items-center justify-between border-b px-6">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Map</h1>
+      <header className="flex h-10 shrink-0 items-center justify-between border-b px-4">
+        <div className="flex items-baseline gap-2">
+          <h1 className="text-sm font-semibold">Map</h1>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             {filtered.length} of {pois.length} place{pois.length === 1 ? "" : "s"}
           </p>
