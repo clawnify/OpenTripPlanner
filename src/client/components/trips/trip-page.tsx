@@ -10,6 +10,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { Card } from "@/components/ui/card";
 import { IconButton } from "@/components/ui/icon-button";
 import { PageSkeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CategoryChip } from "@/components/category-chip";
 import { TripDialog } from "./trip-dialog";
 import { AddStopDialog } from "./add-stop-dialog";
@@ -264,24 +265,34 @@ function DayCard({
           {stops.map((s: DayStop, i) => (
             <li key={s.id} className="flex items-center gap-3 border-b border-rule px-5 py-2.5 last:border-0">
               <div className="flex flex-col">
-                <button
-                  type="button"
-                  aria-label="Move up"
-                  disabled={i === 0}
-                  onClick={() => onMove(i, -1)}
-                  className="rounded-xs p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30"
-                >
-                  <ChevronUp className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Move down"
-                  disabled={i === stops.length - 1}
-                  onClick={() => onMove(i, 1)}
-                  className="rounded-xs p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30"
-                >
-                  <ChevronDown className="h-4 w-4" />
-                </button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="Move up"
+                      disabled={i === 0}
+                      onClick={() => onMove(i, -1)}
+                      className="rounded-xs p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30"
+                    >
+                      <ChevronUp className="h-4 w-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>Move up</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="Move down"
+                      disabled={i === stops.length - 1}
+                      onClick={() => onMove(i, 1)}
+                      className="rounded-xs p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30"
+                    >
+                      <ChevronDown className="h-4 w-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>Move down</TooltipContent>
+                </Tooltip>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-2">

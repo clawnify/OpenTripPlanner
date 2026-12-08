@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /**
  * A destructive button that asks first, in a dialog that names the object and
@@ -25,11 +26,21 @@ export function ConfirmButton({
   children: ReactNode;
 }) {
   const [asking, setAsking] = useState(false);
+  const trigger = (
+    <Button type="button" {...button} onClick={() => setAsking(true)}>
+      {children}
+    </Button>
+  );
+  // An icon-only trigger shows its name in a tooltip, like IconButton.
+  const label = button.size === "icon" ? button["aria-label"] : undefined;
   return (
     <>
-      <Button type="button" {...button} onClick={() => setAsking(true)}>
-        {children}
-      </Button>
+      {label ? (
+        <Tooltip>
+          <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+      ) : trigger}
       <Dialog open={asking} onOpenChange={setAsking}>
         <DialogContent role="alertdialog" className="sm:max-w-md">
           <form
