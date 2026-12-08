@@ -38,11 +38,11 @@ export function TripMiniMap({ days }: { days: TripDay[] }) {
   const line = points.map((p) => [p.lat, p.lng] as [number, number]);
 
   return (
-    <div className="relative h-64 w-full overflow-hidden rounded-md border">
+    <div className="relative h-64 w-full overflow-hidden rounded-sm">
       <MapContainer center={center} zoom={12} className="h-full w-full" scrollWheelZoom={false}>
         <MapTiles url={mapConfig.tileUrl} attribution={mapConfig.attribution} />
         {points.length > 1 && (
-          <Polyline positions={line} pathOptions={{ color: "#DD5164", weight: 3, opacity: 0.8, dashArray: "6 6" }} />
+          <Polyline positions={line} className="trip-route" pathOptions={{ weight: 3, opacity: 0.8, dashArray: "6 6" }} />
         )}
         {points.map((p) => (
           <Marker key={p.id} position={[p.lat, p.lng]} icon={poiDivIcon({ color: p.color, name: p.name, size: 30 })}>

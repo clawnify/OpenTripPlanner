@@ -2,12 +2,21 @@
 @import "tw-animate-css";
 @import "leaflet/dist/leaflet.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
-/* Color tokens for trip / category dots referenced dynamically at runtime —
-   keep them emitted by Tailwind even though class names are composed in code. */
-@source inline("{bg,text,ring,border}-{sky,rose,amber,emerald,violet,fuchsia,teal,orange,slate}-{50,100,200,300,400,500,600,700,800}");
+/* Category colours (trip colours, place categories) and status tones are
+   composed at runtime, so keep them in @source or Tailwind won't emit them. */
+@source inline("{bg,text,ring,border}-cat-{0,1,2,3,4,5,6,7,8,9,neutral}-{tint,text,solid}");
+@source inline("{bg,text,ring,border}-{success,warning,destructive,info}-{tint,solid}");
+@source inline("text-{success,warning,destructive,info}");
 
+/* Tokens follow the platform app DESIGN.md: white surfaces with a warm sunken
+   tone, ink text and an ink primary button, status hues in three roles (tint
+   fill, text, solid mark), and the planner's coral as the ACCENT only (app
+   icon, the route line), never the primary button. Every chromatic value is
+   oklch(L, C, H) with L and C fixed per role and only the hue changing.
+   Components use the shadcn names below; rebrand by overriding these values,
+   never in a component. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -21,103 +30,331 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-brand: var(--accent-brand);
+  --color-accent-tint: var(--accent-tint);
+  --color-accent-text: var(--accent-text);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-tint: var(--destructive-tint);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-success-solid: var(--success-solid);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-warning-solid: var(--warning-solid);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+  --color-info-solid: var(--info-solid);
   --color-border: var(--border);
+  --color-rule: var(--rule);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-ring-halo: var(--ring-halo);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
-  /* DESIGN-APPS rounded scale: sm=4px atoms, md=8px cards/popovers, lg=12px modals. */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
+  /* Category families: generated (DESIGN.md → Colors), same L/C% per role, hue per stop. */
+  --color-cat-0-tint: var(--cat-0-tint);
+  --color-cat-0-text: var(--cat-0-text);
+  --color-cat-0-solid: var(--cat-0-solid);
+  --color-cat-1-tint: var(--cat-1-tint);
+  --color-cat-1-text: var(--cat-1-text);
+  --color-cat-1-solid: var(--cat-1-solid);
+  --color-cat-2-tint: var(--cat-2-tint);
+  --color-cat-2-text: var(--cat-2-text);
+  --color-cat-2-solid: var(--cat-2-solid);
+  --color-cat-3-tint: var(--cat-3-tint);
+  --color-cat-3-text: var(--cat-3-text);
+  --color-cat-3-solid: var(--cat-3-solid);
+  --color-cat-4-tint: var(--cat-4-tint);
+  --color-cat-4-text: var(--cat-4-text);
+  --color-cat-4-solid: var(--cat-4-solid);
+  --color-cat-5-tint: var(--cat-5-tint);
+  --color-cat-5-text: var(--cat-5-text);
+  --color-cat-5-solid: var(--cat-5-solid);
+  --color-cat-6-tint: var(--cat-6-tint);
+  --color-cat-6-text: var(--cat-6-text);
+  --color-cat-6-solid: var(--cat-6-solid);
+  --color-cat-7-tint: var(--cat-7-tint);
+  --color-cat-7-text: var(--cat-7-text);
+  --color-cat-7-solid: var(--cat-7-solid);
+  --color-cat-8-tint: var(--cat-8-tint);
+  --color-cat-8-text: var(--cat-8-text);
+  --color-cat-8-solid: var(--cat-8-solid);
+  --color-cat-9-tint: var(--cat-9-tint);
+  --color-cat-9-text: var(--cat-9-text);
+  --color-cat-9-solid: var(--cat-9-solid);
+  --color-cat-neutral-tint: var(--cat-neutral-tint);
+  --color-cat-neutral-text: var(--cat-neutral-text);
+  --color-cat-neutral-solid: var(--cat-neutral-solid);
+
+  /* DESIGN.md radii: controls 8px, cards and popovers 12px, dialogs 16px. */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  /* The three edge recipes (DESIGN.md → Elevation) and the ink button's own. */
+  --shadow-edge: var(--edge-rest);
+  --shadow-raised: var(--edge-raised);
+  --shadow-float: var(--edge-float);
+  --shadow-solid: var(--edge-solid);
 }
 
-/* ── Light (default) — Clawnify Apps design tokens ──────────────── */
+/* ── Light (DESIGN.md default): white surfaces, ink action, coral accent ── */
 :root {
-  --background: #f8f9fa;            /* app canvas */
-  --foreground: #1a202c;           /* ink */
-  --card: #ffffff;                 /* surface */
-  --card-foreground: #1a202c;
-  --popover: #ffffff;
-  --popover-foreground: #1a202c;
-  --primary: #dd5164;              /* Clawnify coral — the one CTA */
-  --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;            /* surface-sunken */
-  --secondary-foreground: #1a202c;
-  --muted: #f1f5f9;
-  --muted-foreground: #475569;     /* AA on surface-sunken */
-  --accent: #f1f5f9;
-  --accent-foreground: #1a202c;
-  --destructive: #b91c1c;
-  --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #2563eb;                 /* the only chromatic blue */
-  --radius: 0.625rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #1a202c;
-  --sidebar-accent: #f1f5f9;       /* active item: sunken fill, ink text */
-  --sidebar-accent-foreground: #1a202c;
-  --sidebar-border: #e2e8f0;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.22 0.002 85);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.002 85);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.002 85);
+  --primary: oklch(0.22 0.002 85);              /* the one action per screen: ink */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.975 0.002 85);           /* surface-sunken: chips, hover rows */
+  --secondary-foreground: oklch(0.22 0.002 85);
+  --muted: oklch(0.975 0.002 85);
+  --muted-foreground: oklch(0.5 0.005 85);      /* AA on surface-sunken */
+  --faint: oklch(0.68 0.007 85);                /* placeholders, disabled */
+  --accent: oklch(0.975 0.002 85);              /* shadcn's hover tone */
+  --accent-foreground: oklch(0.22 0.002 85);
+  --accent-brand: oklch(0.6 0.204 15.7056);     /* the planner's coral: app icon, the route line */
+  --accent-tint: oklch(0.955 0.013 15.7056);
+  --accent-text: oklch(0.44 0.123 15.7056);
+  --destructive: oklch(0.44 0.125 25);
+  --destructive-foreground: oklch(1 0 0);
+  --destructive-tint: oklch(0.955 0.013 25);
+  --destructive-solid: oklch(0.6 0.207 25);
+  --success: oklch(0.44 0.081 152);
+  --success-tint: oklch(0.955 0.044 152);
+  --success-solid: oklch(0.6 0.134 152);
+  --warning: oklch(0.44 0.064 78);
+  --warning-tint: oklch(0.955 0.023 78);
+  --warning-solid: oklch(0.6 0.106 78);
+  --info: oklch(0.44 0.211 265);
+  --info-tint: oklch(0.955 0.013 265);
+  --info-solid: oklch(0.6 0.184 265);
+  --border: oklch(0.915 0.007 85);
+  --rule: oklch(0.958 0 0);                     /* the rules between a table's rows */
+  --input: oklch(1 0 0);
+  --ring: oklch(0.22 0.002 85);                 /* focus is ink, never the accent */
+  --ring-halo: oklch(0.94 0.006 85);
+  --sidebar: oklch(0.975 0.002 85);
+  --sidebar-foreground: oklch(0.22 0.002 85);
+  --sidebar-border: oklch(0.915 0.007 85);
+  --cat-0-tint: oklch(0.955 0.013 265); --cat-0-text: oklch(0.44 0.211 265); --cat-0-solid: oklch(0.6 0.184 265);
+  --cat-1-tint: oklch(0.955 0.015 301); --cat-1-text: oklch(0.44 0.164 301); --cat-1-solid: oklch(0.6 0.222 301);
+  --cat-2-tint: oklch(0.955 0.019 337); --cat-2-text: oklch(0.44 0.136 337); --cat-2-solid: oklch(0.6 0.225 337);
+  --cat-3-tint: oklch(0.955 0.014 13); --cat-3-text: oklch(0.44 0.123 13); --cat-3-solid: oklch(0.6 0.204 13);
+  --cat-4-tint: oklch(0.955 0.015 49); --cat-4-text: oklch(0.44 0.083 49); --cat-4-solid: oklch(0.6 0.137 49);
+  --cat-5-tint: oklch(0.955 0.029 85); --cat-5-text: oklch(0.44 0.063 85); --cat-5-solid: oklch(0.6 0.105 85);
+  --cat-6-tint: oklch(0.955 0.086 121); --cat-6-text: oklch(0.44 0.074 121); --cat-6-solid: oklch(0.6 0.122 121);
+  --cat-7-tint: oklch(0.955 0.042 157); --cat-7-text: oklch(0.44 0.073 157); --cat-7-solid: oklch(0.6 0.121 157);
+  --cat-8-tint: oklch(0.955 0.040 193); --cat-8-text: oklch(0.44 0.053 193); --cat-8-solid: oklch(0.6 0.087 193);
+  --cat-9-tint: oklch(0.955 0.016 229); --cat-9-text: oklch(0.44 0.061 229); --cat-9-solid: oklch(0.6 0.101 229);
+  --cat-neutral-tint: oklch(0.935 0.008 85); --cat-neutral-text: oklch(0.5 0.005 85); --cat-neutral-solid: oklch(0.68 0.007 85);
+  --edge-rest: inset 0 0 0 1px oklch(0.915 0.007 85);
+  --edge-raised: 0 0 2px rgba(28, 40, 64, 0.18), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --edge-float: 0 0 0 1px rgba(28, 40, 64, 0.04), 0 4px 8px -4px rgba(28, 40, 64, 0.12), 0 4px 12px -2px rgba(24, 41, 75, 0.16);
+  --edge-solid: inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(20, 20, 20, 0.12);
+  --hover: rgba(0, 0, 0, 0.03);
+  --selected: rgba(0, 0, 0, 0.04);
+  --on-solid: oklch(1 0 0);                     /* a mark on a solid fill: the visited check */
 }
 
-/* ── Dark — GitHub-dim palette via prefers-color-scheme ─────────── */
+/* ── Dark: the tonal ladder carries the hierarchy and the drops go away ──
+   A plain :root inside the media query: a @theme nested in @media would be
+   hoisted and ship dark for everyone. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0d1117;
-    --foreground: #e6edf3;
-    --card: #161b22;
-    --card-foreground: #e6edf3;
-    --popover: #161b22;
-    --popover-foreground: #e6edf3;
-    --primary: #dd5164;            /* coral holds on dark, no inversion */
-    --primary-foreground: #ffffff;
-    --secondary: #1c2128;
-    --secondary-foreground: #e6edf3;
-    --muted: #1c2128;
-    --muted-foreground: #9ba7b3;
-    --accent: #1c2128;
-    --accent-foreground: #e6edf3;
-    --destructive: #f85149;
-    --destructive-foreground: #ffffff;
-    --border: #30363d;
-    --input: #30363d;
-    --ring: #4493f8;
-    --sidebar: #161b22;
-    --sidebar-foreground: #e6edf3;
-    --sidebar-accent: #1c2128;
-    --sidebar-accent-foreground: #e6edf3;
-    --sidebar-border: #30363d;
+    color-scheme: dark; /* native controls (the date picker, scrollbars) follow */
+    --background: oklch(0.19 0.003 85);
+    --foreground: oklch(0.95 0.002 85);
+    --card: oklch(0.235 0.004 85);
+    --card-foreground: oklch(0.95 0.002 85);
+    --popover: oklch(0.235 0.004 85);
+    --popover-foreground: oklch(0.95 0.002 85);
+    --primary: oklch(0.95 0.002 85);            /* the ink button inverts to a light one */
+    --primary-foreground: oklch(0.19 0.003 85);
+    --secondary: oklch(0.27 0.003 85);
+    --secondary-foreground: oklch(0.95 0.002 85);
+    --muted: oklch(0.27 0.003 85);
+    --muted-foreground: oklch(0.8 0.007 85);
+    --faint: oklch(0.62 0.006 85);
+    --accent: oklch(0.27 0.003 85);
+    --accent-foreground: oklch(0.95 0.002 85);
+    --accent-brand: oklch(0.62 0.198 15.7056);
+    --accent-tint: oklch(0.27 0.049 15.7056);
+    --accent-text: oklch(0.82 0.056 15.7056);
+    --destructive: oklch(0.82 0.055 25);
+    --destructive-foreground: oklch(1 0 0);
+    --destructive-tint: oklch(0.27 0.049 25);
+    --destructive-solid: oklch(0.62 0.201 25);
+    --success: oklch(0.82 0.119 152);
+    --success-tint: oklch(0.27 0.032 152);
+    --success-solid: oklch(0.62 0.130 152);
+    --warning: oklch(0.82 0.093 78);
+    --warning-tint: oklch(0.27 0.025 78);
+    --warning-solid: oklch(0.62 0.103 78);
+    --info: oklch(0.82 0.049 265);
+    --info-tint: oklch(0.27 0.083 265);
+    --info-solid: oklch(0.62 0.163 265);
+    --border: oklch(0.31 0.003 85);
+    --rule: oklch(0.26 0.003 85);
+    --input: oklch(0.235 0.004 85);
+    --ring: oklch(0.95 0.002 85);
+    --ring-halo: oklch(0.31 0.003 85);
+    --sidebar: oklch(0.235 0.004 85);
+    --sidebar-foreground: oklch(0.95 0.002 85);
+    --sidebar-border: oklch(0.31 0.003 85);
+    --cat-0-tint: oklch(0.27 0.083 265); --cat-0-text: oklch(0.82 0.049 265); --cat-0-solid: oklch(0.62 0.163 265);
+    --cat-1-tint: oklch(0.27 0.065 301); --cat-1-text: oklch(0.82 0.059 301); --cat-1-solid: oklch(0.62 0.197 301);
+    --cat-2-tint: oklch(0.27 0.054 337); --cat-2-text: oklch(0.82 0.079 337); --cat-2-solid: oklch(0.62 0.218 337);
+    --cat-3-tint: oklch(0.27 0.049 13); --cat-3-text: oklch(0.82 0.056 13); --cat-3-solid: oklch(0.62 0.198 13);
+    --cat-4-tint: oklch(0.27 0.033 49); --cat-4-text: oklch(0.82 0.061 49); --cat-4-solid: oklch(0.62 0.133 49);
+    --cat-5-tint: oklch(0.27 0.025 85); --cat-5-text: oklch(0.82 0.092 85); --cat-5-solid: oklch(0.62 0.102 85);
+    --cat-6-tint: oklch(0.27 0.029 121); --cat-6-text: oklch(0.82 0.108 121); --cat-6-solid: oklch(0.62 0.119 121);
+    --cat-7-tint: oklch(0.27 0.029 157); --cat-7-text: oklch(0.82 0.107 157); --cat-7-solid: oklch(0.62 0.118 157);
+    --cat-8-tint: oklch(0.27 0.021 193); --cat-8-text: oklch(0.82 0.077 193); --cat-8-solid: oklch(0.62 0.085 193);
+    --cat-9-tint: oklch(0.27 0.024 229); --cat-9-text: oklch(0.82 0.063 229); --cat-9-solid: oklch(0.62 0.098 229);
+    --cat-neutral-tint: oklch(0.29 0.005 85); --cat-neutral-text: oklch(0.8 0.007 85); --cat-neutral-solid: oklch(0.6 0.006 85);
+    --edge-rest: inset 0 0 0 1px oklch(0.31 0.003 85);
+    --edge-raised: inset 0 0 0 1px oklch(0.31 0.003 85);
+    --edge-float: inset 0 0 0 1px oklch(0.31 0.003 85);
+    --edge-solid: none;
+    --hover: rgba(255, 255, 255, 0.04);
+    --selected: rgba(255, 255, 255, 0.06);
   }
 }
 
 @layer base {
-  * { @apply border-border; }
+  * {
+    @apply border-border outline-ring/50;
+    /* Quiet scrollbars everywhere: a thin thumb in the border tone on no
+       track. Set on every element, because scrollbar-width isn't inherited. */
+    scrollbar-color: var(--border) transparent;
+    scrollbar-width: thin;
+  }
+  html, body, #app { height: 100dvh; }
   body {
     @apply bg-background text-foreground;
-    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    font-size: 0.9375rem;
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-feature-settings: "tnum" 1, "cv01" 1;
+    -webkit-font-smoothing: antialiased;
   }
+  /* Numbers read as instrumentation: tabular figures where they matter. */
+  .tabular { font-variant-numeric: tabular-nums; }
 }
 
-/* ── Agent mode: bump tap targets, never gate behind hover ───────── */
+/* Sentence-case field / column / group label (DESIGN.md `label`). */
+.section-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--muted-foreground);
+}
+.card-title { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+
+/* Agent/touch mode: larger interactive targets (set data-agent on <html>). */
 [data-agent] button,
 [data-agent] [role="button"],
-[data-agent] a.button,
 [data-agent] input,
 [data-agent] select {
-  min-height: 40px;
+  min-height: 2.75rem;
 }
 
-/* ── Leaflet: blend tiles/controls into the design system ────────── */
+/* Phones: inputs never render below 16px (iOS zooms otherwise). */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
+/* ── The standalone sidebar (SDK <AppNav>) brought to the shell spec ──────
+   The SDK injects its own <style> inside <aside class="cn-nav"> and reads
+   --surface / --sunken / --primary / --muted with hard-coded fallbacks, none
+   of which are the shadcn names this app defines (and its --muted is a TEXT
+   colour where shadcn's is a background). An inline <style> later in the DOM
+   beats a same-specificity rule from the bundle, so these are written at
+   `aside.cn-nav …` specificity.
+
+   That specificity also reaches the horizontal strip the SDK draws on a phone,
+   so the rail's GEOMETRY lives in the min-width block below; only paint and
+   type are global. */
+aside.cn-nav {
+  background: var(--sidebar);
+  color: var(--foreground);
+}
+/* The SDK's brand row is already 40px, the page toolbar's height, so the
+   rule runs across; 16px in lines its glyph up with the row icons. */
+aside.cn-nav .cn-nav-brand { padding: 0 1rem; border-bottom-color: var(--sidebar-border); }
+aside.cn-nav a.cn-nav-brand:hover { background: var(--hover); }
+aside.cn-nav .cn-nav-brand > svg { color: var(--accent-brand); }
+aside.cn-nav .cn-nav-eyebrow {
+  margin: 0 0 0.125rem;
+  padding: 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-transform: none;                 /* sentence case, not small caps */
+  letter-spacing: 0;
+  color: var(--muted-foreground);
+}
+aside.cn-nav .cn-nav-item {
+  height: 1.75rem;                      /* 28px rows */
+  padding: 0 1rem 0 0.5rem;
+  gap: 0.375rem;
+  border-radius: 9px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+aside.cn-nav .cn-nav-item:hover { background: var(--hover); }
+aside.cn-nav .cn-nav-item[data-active] {
+  background: var(--selected);          /* neutral, not the accent */
+  color: var(--foreground);
+  font-weight: 500;
+}
+aside.cn-nav .cn-nav-item:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+aside.cn-nav .cn-nav-count { font-size: 0.75rem; color: var(--muted-foreground); }
+aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted-foreground); }
+
+/* On a phone the SDK hides the brand row, and with it the only way back to
+   the home page (the item marked `home`). Keep it as the strip's first stop. */
+@media (max-width: 767px) {
+  aside.cn-nav { border-bottom-color: var(--sidebar-border); }
+  aside.cn-nav .cn-nav-brand {
+    display: flex;
+    flex-shrink: 0;
+    height: 1.75rem;
+    margin: 0.5rem 0 0.5rem 0.75rem;
+    padding: 0 0.625rem;
+    border-bottom: 0;
+    border-radius: 9px;
+    white-space: nowrap;
+  }
+  aside.cn-nav .cn-nav-brand[data-active] { background: var(--selected); }
+  aside.cn-nav .cn-nav-groups { padding-left: 0.25rem; scrollbar-width: none; }
+}
+
+/* Rail geometry: only where the SDK actually draws a rail. Below 768px it
+   lays the same markup out as a horizontally scrolling strip, and must be left
+   to: our `aside.cn-nav` (0,1,1) outranks its `.cn-nav` (0,1,0) at every width. */
+@media (min-width: 768px) {
+  aside.cn-nav {
+    width: 15rem;
+    border-right: 1px solid var(--sidebar-border);
+  }
+  aside.cn-nav .cn-nav-groups { padding: 0.5rem; }
+  aside.cn-nav .cn-nav-group + .cn-nav-group { margin-top: 0.75rem; }
+  aside.cn-nav .cn-nav-item { margin: 0 0 0.125rem; }
+  aside.cn-nav .cn-nav-footer { padding: 0.5rem; border-top: 1px solid var(--sidebar-border); }
+}
+
+/* ── Leaflet: tiles and controls in the tokens ───────────────────── */
 .leaflet-container {
   background: var(--secondary);
   font-family: "Inter", system-ui, -apple-system, sans-serif;
@@ -136,8 +373,12 @@
   -webkit-user-select: text;
   user-select: text;
 }
+.leaflet-bar { border: 0 !important; border-radius: 0.5rem !important; box-shadow: var(--edge-raised) !important; overflow: hidden; }
 .leaflet-control-zoom a,
 .leaflet-bar a {
+  width: 28px !important;
+  height: 28px !important;
+  line-height: 28px !important;
   background: var(--card) !important;
   color: var(--foreground) !important;
   border-color: var(--border) !important;
@@ -145,19 +386,26 @@
 .leaflet-control-zoom a:hover { background: var(--secondary) !important; }
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background: var(--card) !important;
-  color: var(--foreground) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  background: var(--popover) !important;
+  color: var(--popover-foreground) !important;
+  box-shadow: var(--edge-float);
 }
+.leaflet-popup-content-wrapper { border-radius: 0.75rem; }
 .leaflet-popup-content { margin: 0; }
+.leaflet-container a.leaflet-popup-close-button { color: var(--muted-foreground); }
 .leaflet-control-attribution {
   background: color-mix(in srgb, var(--card) 80%, transparent) !important;
   color: var(--muted-foreground) !important;
 }
-.leaflet-control-attribution a { color: var(--ring) !important; }
+.leaflet-control-attribution a { color: var(--foreground) !important; }
 
-/* Circular photo-preview pin — the place's image inside a category-coloured
- * ring. Just a circle, no pointer tip. The map is the one place colour is data. */
+/* A trip's route line, in the planner's accent. Leaflet writes its colour as an
+   SVG attribute; a CSS rule outranks it, so the line follows light and dark. */
+.trip-route { stroke: var(--accent-brand); }
+
+/* Circular photo-preview pin: the place's image inside a ring in its category's
+   family (solid ring, tint fill, the initial in the family's text colour). Just
+   a circle, no pointer tip. The map is the one place colour is data. */
 .poi-pin-wrap {
   position: relative;
   width: var(--pin-size, 42px);
@@ -174,9 +422,9 @@
   box-sizing: border-box;
   border-radius: 9999px;
   border: 2px solid var(--pin);      /* the ring IS the category (color = data); thin */
-  background: var(--pin);
+  background: var(--pin-fill);
   overflow: hidden;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--edge-float);
 }
 .poi-pin-img {
   width: 100%;
@@ -185,7 +433,7 @@
   background-position: center;
 }
 .poi-pin-letter {
-  color: #fff;
+  color: var(--pin-ink);
   font: 600 15px/1 Inter, system-ui, sans-serif;
 }
 .poi-pin-check {
@@ -199,9 +447,11 @@
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  border: 1.5px solid #fff;          /* decorative white keyline, thin */
-  background: #047857;
-  color: #fff;
-  font: 700 9px/1 Inter, system-ui, sans-serif;
+  border: 1.5px solid var(--card);   /* a keyline in the surface colour, thin */
+  background: var(--success-solid);
+  color: var(--on-solid);
 }
-.poi-pin-wrap.is-visited .poi-pin-circle { filter: saturate(0.65); opacity: 0.78; }
+.poi-pin-check svg { width: 10px; height: 10px; }
+/* A visited place is quieter, but its initial keeps full contrast: the check
+   badge says "visited", so the circle is not faded. */
+.poi-pin-wrap.is-visited .poi-pin-circle { filter: saturate(0.65); }

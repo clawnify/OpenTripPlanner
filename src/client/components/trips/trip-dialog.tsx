@@ -82,29 +82,29 @@ export function TripDialog({ open, onOpenChange, trip, onDeleted }: Props) {
 
         <form onSubmit={(e) => { e.preventDefault(); void save(); }} className="contents">
         <div className="grid gap-3">
-          <div>
+          <div className="grid gap-1.5">
             <Label htmlFor="trip-title">Title</Label>
             <Input id="trip-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="3 Days in Lisbon" />
           </div>
-          <div>
+          <div className="grid gap-1.5">
             <Label htmlFor="trip-dest">Destination</Label>
             <Input id="trip-dest" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Lisbon, Portugal" />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div>
+            <div className="grid gap-1.5">
               <Label htmlFor="trip-start">Start date</Label>
               <Input id="trip-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </div>
-            <div>
+            <div className="grid gap-1.5">
               <Label htmlFor="trip-end">End date</Label>
               <Input id="trip-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </div>
           </div>
-          <div>
+          <div className="grid gap-1.5">
             <Label htmlFor="trip-cover">Cover image URL</Label>
             <Input id="trip-cover" value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://…" />
           </div>
-          <div>
+          <div className="grid gap-1.5">
             <Label>Color</Label>
             <div className="flex flex-wrap gap-2">
               {TRIP_COLORS.map((c) => (
@@ -112,9 +112,10 @@ export function TripDialog({ open, onOpenChange, trip, onDeleted }: Props) {
                   key={c}
                   type="button"
                   aria-label={`Color ${c}`}
+                  aria-pressed={color === c}
                   onClick={() => setColor(c)}
                   className={cn(
-                    "h-7 w-7 rounded-full ring-offset-2 ring-offset-background transition",
+                    "h-6 w-6 rounded-full ring-offset-2 ring-offset-background transition",
                     colorClasses(c).dot,
                     color === c && "ring-2 ring-foreground",
                   )}
@@ -122,7 +123,7 @@ export function TripDialog({ open, onOpenChange, trip, onDeleted }: Props) {
               ))}
             </div>
           </div>
-          <div>
+          <div className="grid gap-1.5">
             <Label htmlFor="trip-notes">Notes</Label>
             <Textarea id="trip-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
           </div>
@@ -130,12 +131,18 @@ export function TripDialog({ open, onOpenChange, trip, onDeleted }: Props) {
 
         <DialogFooter className="mt-2">
           {trip && (
-            <ConfirmButton variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" prompt={`Delete "${trip.title}" and its itinerary?`} onConfirm={remove}>
-              <Trash2 className="mr-1 h-4 w-4" /> Delete
+            <ConfirmButton
+              variant="destructive"
+              className="sm:mr-auto"
+              prompt={`Delete "${trip.title}"?`}
+              description="Its days and stops go with it; your saved places stay."
+              onConfirm={remove}
+            >
+              <Trash2 /> Delete
             </ConfirmButton>
           )}
           <DialogClose asChild>
-            <Button type="button" variant="outline">Cancel</Button>
+            <Button type="button" variant="ghost">Cancel</Button>
           </DialogClose>
           <Button type="submit" disabled={saving || !title.trim()}>
             {trip ? "Save changes" : "Create trip"}

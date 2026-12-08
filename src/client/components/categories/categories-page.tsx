@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, Tags } from "lucide-react";
 import { useApp } from "@/context";
-import { cn, CATEGORY_SWATCHES } from "@/lib/utils";
+import { categoryFamily, cn, CATEGORY_SWATCHES } from "@/lib/utils";
 import { categoryIcon, CATEGORY_ICON_NAMES } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { IconButton } from "@/components/ui/icon-button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,58 +23,55 @@ export function CategoriesPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto">
-      <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
-        <header className="flex h-10 items-center justify-between">
-          <h1 className="text-xl font-bold tracking-tight">Categories</h1>
-          <Button onClick={openNew} aria-label="New category">
-            <Plus className="mr-1 h-4 w-4" /> New category
-          </Button>
-        </header>
+    <div className="flex flex-1 flex-col overflow-hidden">
+      <header className="flex h-10 shrink-0 items-center justify-between gap-3 border-b bg-background px-4">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <h1 className="text-sm font-semibold">Categories</h1>
+          <span className="tabular text-[0.8125rem] text-muted-foreground">
+            {categories.length} categor{categories.length === 1 ? "y" : "ies"}
+          </span>
+        </div>
+        <Button onClick={openNew} aria-label="New category">
+          <Plus /> New category
+        </Button>
+      </header>
 
+      <div className="flex-1 overflow-auto">
         {categories.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-24 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 px-6 py-24 text-center">
             <Tags className="h-8 w-8 text-muted-foreground" />
-            <p className="font-medium">No categories yet</p>
+            <p className="text-[0.9375rem] font-semibold">No categories yet</p>
             <p className="max-w-xs text-sm text-muted-foreground">Categories color your places on the map — add one to get started.</p>
-            <Button className="mt-1" onClick={openNew} aria-label="New category">
-              <Plus className="mr-1 h-4 w-4" /> New category
+            <Button variant="outline" className="mt-1" onClick={openNew} aria-label="New category">
+              <Plus /> New category
             </Button>
           </div>
         ) : (
-          <Card className="overflow-hidden">
-            <div className="border-b px-5 py-3">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Categories · {categories.length}
-              </div>
-            </div>
-            <ul className="divide-y">
-              {categories.map((cat) => {
-                const Icon = categoryIcon(cat.icon);
-                return (
-                  <li key={cat.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className="flex h-8 w-8 items-center justify-center rounded-md"
-                        style={{ backgroundColor: `color-mix(in srgb, ${cat.color} 14%, transparent)`, color: cat.color }}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <div className="font-medium">{cat.name}</div>
-                        <div className="text-xs text-muted-foreground tabular-nums">
-                          {cat.poi_count ?? 0} place{(cat.poi_count ?? 0) === 1 ? "" : "s"}
-                        </div>
+          // A list page: the rows run directly on the pane.
+          <ul>
+            {categories.map((cat) => {
+              const Icon = categoryIcon(cat.icon);
+              const n = categoryFamily(cat.color);
+              return (
+                <li key={cat.id} className="flex h-12 items-center justify-between gap-3 border-b border-rule pl-4 pr-2">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-sm", `bg-cat-${n}-tint text-cat-${n}-text`)}>
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{cat.name}</div>
+                      <div className="tabular text-[0.8125rem] text-muted-foreground">
+                        {cat.poi_count ?? 0} place{(cat.poi_count ?? 0) === 1 ? "" : "s"}
                       </div>
                     </div>
-                    <Button size="icon" variant="ghost" aria-label={`Edit ${cat.name}`} onClick={() => { setEditing(cat); setOpen(true); }}>
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
+                  </div>
+                  <IconButton label={`Edit ${cat.name}`} onClick={() => { setEditing(cat); setOpen(true); }}>
+                    <Pencil />
+                  </IconButton>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
 
@@ -137,32 +134,34 @@ function CategoryDialog({
           <DialogTitle>{category ? "Edit category" : "New category"}</DialogTitle>
         </DialogHeader>
 
+        <form onSubmit={(e) => { e.preventDefault(); void save(); }} className="contents">
         <div className="grid gap-4">
-          <div>
+          <div className="grid gap-1.5">
             <Label htmlFor="cat-name">Name</Label>
             <Input id="cat-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Food" />
           </div>
 
-          <div>
+          <div className="grid gap-1.5">
             <Label>Color</Label>
             <div className="flex flex-wrap gap-2">
-              {CATEGORY_SWATCHES.map((c) => (
+              {CATEGORY_SWATCHES.map((c, i) => (
                 <button
                   key={c}
                   type="button"
-                  aria-label={`Color ${c}`}
+                  aria-label={`Color ${i + 1}`}
+                  aria-pressed={categoryFamily(color) === String(i)}
                   onClick={() => setColor(c)}
                   className={cn(
-                    "h-7 w-7 rounded-full ring-offset-2 ring-offset-background transition",
-                    color === c && "ring-2 ring-foreground",
+                    "h-6 w-6 rounded-full ring-offset-2 ring-offset-background transition",
+                    `bg-cat-${i}-solid`,
+                    categoryFamily(color) === String(i) && "ring-2 ring-foreground",
                   )}
-                  style={{ backgroundColor: c }}
                 />
               ))}
             </div>
           </div>
 
-          <div>
+          <div className="grid gap-1.5">
             <Label>Icon</Label>
             <div className="flex flex-wrap gap-2">
               {CATEGORY_ICON_NAMES.map((n) => {
@@ -172,10 +171,11 @@ function CategoryDialog({
                     key={n}
                     type="button"
                     aria-label={`Icon ${n}`}
+                    aria-pressed={icon === n}
                     onClick={() => setIcon(n)}
                     className={cn(
-                      "flex h-9 w-9 items-center justify-center rounded-md border transition-colors",
-                      icon === n ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-secondary",
+                      "flex h-8 w-8 items-center justify-center rounded-sm transition-colors",
+                      icon === n ? "bg-secondary text-foreground shadow-raised" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                     )}
                   >
                     <Icon className="h-4 w-4" />
@@ -188,15 +188,22 @@ function CategoryDialog({
 
         <DialogFooter className="mt-2">
           {category && (
-            <ConfirmButton variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" prompt={`Delete "${category.name}"? Places keep their data.`} onConfirm={remove}>
-              <Trash2 className="mr-1 h-4 w-4" /> Delete
+            <ConfirmButton
+              variant="destructive"
+              className="sm:mr-auto"
+              prompt={`Delete "${category.name}"?`}
+              description={`Its ${category.poi_count ?? 0} place${(category.poi_count ?? 0) === 1 ? "" : "s"} stay, without a category.`}
+              onConfirm={remove}
+            >
+              <Trash2 /> Delete
             </ConfirmButton>
           )}
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button type="button" onClick={save} disabled={saving || !name.trim()}>
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="submit" disabled={saving || !name.trim()}>
             {category ? "Save changes" : "Create"}
           </Button>
         </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

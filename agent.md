@@ -12,6 +12,11 @@ Base URL: this app's own origin. All endpoints are under `/api`.
 - **Place (POI)** — a point on the map: `name`, `lat`/`lng`, optional `category_id`,
   `address`, `price`/`currency`, `rating` (1–5), `visited`, `favorite`, `notes`, `link`.
 - **Category** — colors a place's marker and pill (e.g. Food, Sights, Hotel).
+  `color` is a hex; the app shows it as the nearest of its ten category colours
+  (a grey or white hex shows as neutral), so markers and pills read in light and
+  dark mode. Give categories distinct hues.
+- **Trip** `color` names the trip's cover tint: one of `sky`, `emerald`, `amber`,
+  `rose`, `violet`, `fuchsia`, `teal`, `orange`, `slate`.
 - **Trip** — a titled plan with a `destination` and date range.
 - **Day** — one day of a trip (`day_index` is assigned automatically in order).
 - **Stop** — a place placed into a day at a `sort_order` (assigned automatically),
@@ -75,6 +80,7 @@ input and read back as `0`/`1`. IDs are integers. Errors return `{ error }`.
 
 - Geocoding goes through OpenStreetMap's Nominatim — be specific (`"Time Out Market, Lisbon"`)
   for a clean hit, and reuse the returned `display_name` as the place's `address`.
-- Set `visited: true` for places the user has already been (they render dimmed on
-  the map and checked in the table); `favorite: true` for highlights.
+- Set `visited: true` for places the user has already been (their map pin gets a
+  check badge and a quieter colour, and the table shows a check); `favorite: true`
+  for highlights.
 - One place can appear on multiple days — add a stop referencing the same `poi_id`.

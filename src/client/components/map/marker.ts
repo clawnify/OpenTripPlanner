@@ -1,4 +1,5 @@
 import L from "leaflet";
+import { categoryFamily } from "@/lib/utils";
 
 export interface PoiPinOptions {
   color?: string | null;
@@ -12,36 +13,28 @@ export interface PoiPinOptions {
 
 const escapeAttr = (s: string) => s.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-/** True for pale rings (e.g. a white "Activities" category) so the initial can
- *  flip to dark ink and stay legible on a light/photo-less pin. */
-function isLightColor(hex: string): boolean {
-  const h = hex.replace("#", "");
-  if (h.length < 6) return false;
-  const r = parseInt(h.slice(0, 2), 16);
-  const g = parseInt(h.slice(2, 4), 16);
-  const b = parseInt(h.slice(4, 6), 16);
-  return 0.299 * r + 0.587 * g + 0.114 * b > 186;
-}
-
 /** A circular photo-preview pin as a Leaflet divIcon — the place's image inside a
- *  category-coloured ring. Just a circle, centred on its coordinate (no pointer
- *  tip). No marker image assets, so it's bundler-safe. */
+ *  ring in its category's family: the solid ring around the tint, the initial in
+ *  the family's text colour, so it reads in light and dark. Just a circle,
+ *  centred on its coordinate (no pointer tip). No marker image assets, so it's
+ *  bundler-safe. */
 export function poiDivIcon(opts: PoiPinOptions): L.DivIcon {
-  const ring = opts.color || "#475569";
+  const n = categoryFamily(opts.color);
   const size = opts.size ?? 42;
   const initial = (opts.name?.trim()?.[0] ?? "").toUpperCase();
 
-  const ink = isLightColor(ring) ? "#1A202C" : "#fff";
   const inner = opts.imageUrl
     ? `<span class="poi-pin-img" style="background-image:url('${escapeAttr(opts.imageUrl)}')"></span>`
-    : `<span class="poi-pin-letter" style="color:${ink}">${initial}</span>`;
+    : `<span class="poi-pin-letter">${initial}</span>`;
 
-  const check = opts.visited ? `<span class="poi-pin-check">✓</span>` : "";
+  const check = opts.visited
+    ? `<span class="poi-pin-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>`
+    : "";
 
   return L.divIcon({
     className: "",
     html:
-      `<div class="poi-pin-wrap${opts.visited ? " is-visited" : ""}" style="--pin:${ring};--pin-size:${size}px">` +
+      `<div class="poi-pin-wrap${opts.visited ? " is-visited" : ""}" style="--pin:var(--cat-${n}-solid);--pin-fill:var(--cat-${n}-tint);--pin-ink:var(--cat-${n}-text);--pin-size:${size}px">` +
       `<span class="poi-pin-circle">${inner}</span>${check}</div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],

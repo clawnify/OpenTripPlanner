@@ -1,8 +1,9 @@
-import { categoryChipStyle } from "@/lib/utils";
+import { categoryFamily, cn } from "@/lib/utils";
 import { categoryIcon } from "@/lib/icons";
 
-/** A category chip — a fact, not a status: tinted to the category's own color,
- *  with its lucide icon. Renders nothing when there's no category. */
+/** A category chip: a fact, not a status. A 20px pill in the category's
+ *  family (tint fill, same-hue text) with its lucide icon. Renders nothing
+ *  when there's no category. */
 export function CategoryChip({
   name,
   color,
@@ -16,10 +17,14 @@ export function CategoryChip({
 }) {
   if (!name) return null;
   const Icon = categoryIcon(icon);
+  const n = categoryFamily(color);
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-medium ${className ?? ""}`}
-      style={categoryChipStyle(color)}
+      className={cn(
+        "inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[0.8125rem] font-medium",
+        `bg-cat-${n}-tint text-cat-${n}-text`,
+        className,
+      )}
     >
       <Icon className="h-3 w-3" />
       {name}

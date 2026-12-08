@@ -4,7 +4,7 @@ import { MapTiles } from "@/components/map/tile-layer";
 import { Plus, Star, Check, ExternalLink, Pencil, MapPinned } from "lucide-react";
 import { useApp } from "@/context";
 import { api } from "@/api";
-import { cn, formatMoney } from "@/lib/utils";
+import { categoryFamily, cn, formatMoney } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { CategoryChip } from "@/components/category-chip";
 import { PoiDialog, type PoiDraft } from "@/components/poi-dialog";
@@ -82,15 +82,15 @@ export function MapPage() {
 
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
-      <header className="flex h-10 shrink-0 items-center justify-between border-b px-4">
-        <div className="flex items-baseline gap-2">
+      <header className="flex h-10 shrink-0 items-center justify-between gap-3 border-b bg-background px-4">
+        <div className="flex min-w-0 items-baseline gap-2">
           <h1 className="text-sm font-semibold">Map</h1>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="tabular truncate text-[0.8125rem] text-muted-foreground">
             {filtered.length} of {pois.length} place{pois.length === 1 ? "" : "s"}
           </p>
         </div>
         <Button onClick={openNew} aria-label="Add place">
-          <Plus className="mr-1 h-4 w-4" /> Add place
+          <Plus /> Add place
         </Button>
       </header>
 
@@ -113,20 +113,21 @@ export function MapPage() {
           </MapContainer>
         )}
 
-        {/* Filter panel — an eyebrow-zoned card floating over the map. */}
+        {/* Filter panel: a popover-level card floating over the map. */}
         <div className="pointer-events-none absolute left-4 top-4 z-[1000] w-60 max-w-[calc(100%-2rem)]">
-          <div className="pointer-events-auto rounded-md border bg-card shadow-lg">
-            <div className="border-b px-4 py-3">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Filters</div>
+          <div className="pointer-events-auto rounded-md bg-popover shadow-float">
+            <div className="flex h-10 items-center border-b px-3">
+              <div className="text-sm font-semibold">Filters</div>
             </div>
-            <div className="space-y-3 px-4 py-3">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Categories</div>
+            <div className="space-y-2 p-3">
+              <div className="section-label">Categories</div>
               {categories.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No categories yet.</p>
+                <p className="text-[0.8125rem] text-muted-foreground">No categories yet.</p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {categories.map((cat) => {
                     const active = activeCats.has(cat.id);
+                    const n = categoryFamily(cat.color);
                     return (
                       <button
                         key={cat.id}
@@ -135,19 +136,19 @@ export function MapPage() {
                         aria-pressed={active}
                         aria-label={`Filter ${cat.name}`}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] font-medium transition-colors",
-                          active ? "text-card" : "text-muted-foreground hover:bg-secondary",
+                          // A chosen category is its family's pill; the rest are quiet chips.
+                          "inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-[0.8125rem] font-medium transition-colors",
+                          active ? `bg-cat-${n}-tint text-cat-${n}-text` : "bg-secondary text-muted-foreground hover:text-foreground",
                         )}
-                        style={active ? { backgroundColor: cat.color, borderColor: cat.color } : undefined}
                       >
-                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: active ? "currentColor" : cat.color }} />
+                        <span aria-hidden className={cn("h-2 w-2 rounded-full", `bg-cat-${n}-solid`)} />
                         {cat.name}
                       </button>
                     );
                   })}
                 </div>
               )}
-              <div className="space-y-2 border-t pt-3">
+              <div className="space-y-0.5 border-t pt-2">
                 <FilterToggle active={onlyFavorite} onClick={() => setOnlyFavorite(!onlyFavorite)} label="Favorites only">
                   <Star className={cn("h-3.5 w-3.5", onlyFavorite && "fill-current")} /> Favorites only
                 </FilterToggle>
@@ -163,10 +164,10 @@ export function MapPage() {
           <div className="pointer-events-none absolute inset-0 z-[900] flex items-center justify-center">
             <div className="pointer-events-auto flex flex-col items-center gap-2 text-center">
               <MapPinned className="h-8 w-8 text-muted-foreground" />
-              <p className="font-medium">No places yet</p>
+              <p className="text-[0.9375rem] font-semibold">No places yet</p>
               <p className="max-w-xs text-sm text-muted-foreground">Right-click anywhere on the map, or use Add place to drop your first pin.</p>
-              <Button className="mt-1" onClick={openNew} aria-label="Add place">
-                <Plus className="mr-1 h-4 w-4" /> Add place
+              <Button variant="outline" className="mt-1" onClick={openNew} aria-label="Add place">
+                <Plus /> Add place
               </Button>
             </div>
           </div>
@@ -196,8 +197,8 @@ function FilterToggle({
       aria-pressed={active}
       aria-label={label}
       className={cn(
-        "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs font-medium transition-colors",
-        active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary",
+        "flex h-7 w-full items-center gap-2 rounded-sm px-2 text-[0.8125rem] font-medium transition-colors",
+        active ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
       )}
     >
       {children}
@@ -208,23 +209,24 @@ function FilterToggle({
 function PoiPopup({ poi, currency, onEdit }: { poi: Poi; currency: string; onEdit: () => void }) {
   return (
     <div className="min-w-[200px] p-3 font-sans">
-      <div className="mb-1 flex items-start justify-between gap-2">
+      {/* Clear of Leaflet's close button in the top-right corner. */}
+      <div className="mb-1 flex items-start justify-between gap-2 pr-4">
         <div className="text-sm font-semibold text-foreground">{poi.name}</div>
         <div className="flex shrink-0 items-center gap-1">
-          {!!poi.favorite && <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />}
-          {!!poi.visited && <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2.5} />}
+          {!!poi.favorite && <Star aria-label="Favorite" className="h-3.5 w-3.5 fill-warning-solid text-warning-solid" />}
+          {!!poi.visited && <Check aria-label="Visited" className="h-3.5 w-3.5 text-success" strokeWidth={2.5} />}
         </div>
       </div>
       <CategoryChip name={poi.category_name} color={poi.category_color} icon={poi.category_icon} />
-      {poi.address && <p className="mt-2 text-xs text-muted-foreground">{poi.address}</p>}
+      {poi.address && <p className="mt-2 text-[0.8125rem] text-muted-foreground">{poi.address}</p>}
       <div className="mt-2 flex items-center gap-2">
         {poi.price != null && (
-          <span className="text-xs font-medium tabular-nums text-foreground">
+          <span className="tabular text-[0.8125rem] font-medium text-foreground">
             {formatMoney(poi.price, poi.currency ?? currency)}
           </span>
         )}
         {poi.link && (
-          <a href={poi.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-[var(--ring)] hover:underline">
+          <a href={poi.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[0.8125rem] text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground">
             <ExternalLink className="h-3 w-3" /> Open
           </a>
         )}
@@ -233,7 +235,7 @@ function PoiPopup({ poi, currency, onEdit }: { poi: Poi; currency: string; onEdi
         type="button"
         onClick={onEdit}
         aria-label={`Edit ${poi.name}`}
-        className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+        className="mt-2 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-muted-foreground hover:text-foreground"
       >
         <Pencil className="h-3 w-3" /> Edit
       </button>

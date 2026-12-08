@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Search, Star, Check, Trash2, Loader2, Upload, X, Image as ImageIcon } from "lucide-react";
 import { useApp } from "@/context";
 import { api } from "@/api";
-import { cn } from "@/lib/utils";
+import { categoryFamily, cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -150,19 +150,19 @@ export function PoiDialog({ open, onOpenChange, poi, draft, onSaved }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{poi ? "Edit place" : "Add place"}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={(e) => { e.preventDefault(); void save(); }} className="contents">
         <div className="grid gap-3">
-          <div>
+          <div className="grid gap-1.5">
             <Label htmlFor="poi-name">Name</Label>
             <Input id="poi-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Belém Tower" />
           </div>
 
-          <div>
+          <div className="grid gap-1.5">
             <Label>Category</Label>
             <Select value={categoryId} onValueChange={setCategoryId}>
               <SelectTrigger><SelectValue placeholder="Uncategorized" /></SelectTrigger>
@@ -171,7 +171,7 @@ export function PoiDialog({ open, onOpenChange, poi, draft, onSaved }: Props) {
                 {app.categories.map((cat) => (
                   <SelectItem key={cat.id} value={String(cat.id)}>
                     <span className="flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: cat.color }} />
+                      <span aria-hidden className={cn("h-2.5 w-2.5 rounded-full", `bg-cat-${categoryFamily(cat.color)}-solid`)} />
                       {cat.name}
                     </span>
                   </SelectItem>
@@ -180,40 +180,40 @@ export function PoiDialog({ open, onOpenChange, poi, draft, onSaved }: Props) {
             </Select>
           </div>
 
-          <div>
+          <div className="grid gap-1.5">
             <Label htmlFor="poi-address">Address</Label>
             <div className="flex gap-2">
               <Input id="poi-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Search an address or place" />
-              <Button type="button" variant="outline" onClick={findOnMap} disabled={geocoding || !address.trim()} aria-label="Find on map">
-                {geocoding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                <span className="ml-1 hidden sm:inline">Find</span>
+              <Button type="button" variant="outline" size="lg" onClick={findOnMap} disabled={geocoding || !address.trim()} aria-label="Find on map">
+                {geocoding ? <Loader2 className="animate-spin" /> : <Search />}
+                <span className="hidden sm:inline">Find</span>
               </Button>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
+            <div className="grid gap-1.5">
               <Label htmlFor="poi-lat">Latitude</Label>
               <Input id="poi-lat" value={lat} onChange={(e) => setLat(e.target.value)} placeholder="38.6916" inputMode="decimal" />
             </div>
-            <div>
+            <div className="grid gap-1.5">
               <Label htmlFor="poi-lng">Longitude</Label>
               <Input id="poi-lng" value={lng} onChange={(e) => setLng(e.target.value)} placeholder="-9.2160" inputMode="decimal" />
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2">
+            <div className="col-span-2 grid gap-1.5">
               <Label htmlFor="poi-price">Price</Label>
               <Input id="poi-price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0" />
             </div>
-            <div>
+            <div className="grid gap-1.5">
               <Label htmlFor="poi-cur">Currency</Label>
               <Input id="poi-cur" value={currency} onChange={(e) => setCurrency(e.target.value)} placeholder="USD" />
             </div>
           </div>
 
-          <div>
+          <div className="grid gap-1.5">
             <Label>Rating</Label>
             <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
               {[1, 2, 3, 4, 5].map((n) => (
@@ -222,9 +222,10 @@ export function PoiDialog({ open, onOpenChange, poi, draft, onSaved }: Props) {
                   type="button"
                   aria-label={`${n} star${n === 1 ? "" : "s"}`}
                   onClick={() => setRating(rating === n ? 0 : n)}
-                  className="rounded p-1 hover:bg-secondary"
+                  aria-pressed={n <= rating}
+                  className="rounded-sm p-1 hover:bg-secondary"
                 >
-                  <Star className={cn("h-5 w-5", n <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
+                  <Star className={cn("h-5 w-5", n <= rating ? "fill-warning-solid text-warning-solid" : "text-muted-foreground")} />
                 </button>
               ))}
             </div>
@@ -241,30 +242,30 @@ export function PoiDialog({ open, onOpenChange, poi, draft, onSaved }: Props) {
             </ToggleChip>
           </div>
 
-          <div>
+          <div className="grid gap-1.5">
             <Label>Photo</Label>
             <div className="flex items-start gap-3">
               {imageUrl ? (
                 <div className="relative shrink-0">
-                  <img src={imageUrl} alt="" className="h-16 w-16 rounded-md border object-cover" />
+                  <img src={imageUrl} alt="" className="h-16 w-16 rounded-md object-cover shadow-edge" />
                   <button
                     type="button"
                     aria-label="Remove photo"
                     onClick={() => setImageUrl("")}
-                    className="absolute -right-1.5 -top-1.5 rounded-full border bg-card p-0.5 text-muted-foreground shadow-sm transition-colors hover:text-foreground"
+                    className="absolute -right-1.5 -top-1.5 rounded-full bg-card p-0.5 text-muted-foreground shadow-raised transition-colors hover:text-foreground"
                   >
                     <X className="h-3 w-3" />
                   </button>
                 </div>
               ) : (
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border border-dashed text-muted-foreground">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-secondary text-muted-foreground">
                   <ImageIcon className="h-5 w-5" />
                 </div>
               )}
               <div className="flex-1 space-y-2">
                 <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="hidden" onChange={onUpload} />
                 <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label="Upload photo">
-                  {uploading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Upload className="mr-1 h-4 w-4" />}
+                  {uploading ? <Loader2 className="animate-spin" /> : <Upload />}
                   {uploading ? "Uploading…" : "Upload photo"}
                 </Button>
                 <Input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="or paste an image URL" aria-label="Image URL" />
@@ -272,12 +273,12 @@ export function PoiDialog({ open, onOpenChange, poi, draft, onSaved }: Props) {
             </div>
           </div>
 
-          <div>
+          <div className="grid gap-1.5">
             <Label htmlFor="poi-link">Link</Label>
             <Input id="poi-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" />
           </div>
 
-          <div>
+          <div className="grid gap-1.5">
             <Label htmlFor="poi-notes">Notes</Label>
             <Textarea id="poi-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
           </div>
@@ -285,12 +286,18 @@ export function PoiDialog({ open, onOpenChange, poi, draft, onSaved }: Props) {
 
         <DialogFooter className="mt-2">
           {poi && (
-            <ConfirmButton variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" prompt={`Delete "${poi.name}"?`} onConfirm={remove}>
-              <Trash2 className="mr-1 h-4 w-4" /> Delete
+            <ConfirmButton
+              variant="destructive"
+              className="sm:mr-auto"
+              prompt={`Delete "${poi.name}"?`}
+              description="Trip stops at it stay, marked as a removed place."
+              onConfirm={remove}
+            >
+              <Trash2 /> Delete
             </ConfirmButton>
           )}
           <DialogClose asChild>
-            <Button type="button" variant="outline">Cancel</Button>
+            <Button type="button" variant="ghost">Cancel</Button>
           </DialogClose>
           <Button type="submit" disabled={saving || !name.trim()}>
             {poi ? "Save changes" : "Add place"}
@@ -321,8 +328,8 @@ function ToggleChip({
       aria-pressed={active}
       aria-label={label}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs font-medium transition-colors",
-        active ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-secondary",
+        "inline-flex h-7 items-center gap-1.5 rounded-sm px-2 text-[0.8125rem] font-medium transition-colors",
+        active ? "bg-secondary text-foreground shadow-raised" : "text-muted-foreground shadow-edge hover:bg-secondary hover:text-foreground",
       )}
     >
       {children}

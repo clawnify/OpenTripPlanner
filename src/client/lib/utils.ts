@@ -5,17 +5,29 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/** Map a color token (e.g. "sky") to a set of Tailwind classes for a trip card / dot. */
+/** A stored trip colour name ("sky", "teal"…) mapped to the nearest category
+ *  family from DESIGN.md: tint (fill) / text / solid (dot, bar), generated at
+ *  fixed lightness and chroma per role so every family reads equally vivid and
+ *  every text-on-tint pair passes contrast. The names stay, so saved trips
+ *  keep their colour. */
+const family = (n: string) => ({
+  bg: `bg-cat-${n}-tint`,
+  border: `border-cat-${n}-solid`,
+  text: `text-cat-${n}-text`,
+  ring: `ring-cat-${n}-solid`,
+  dot: `bg-cat-${n}-solid`,
+});
+
 export const colorPalette = {
-  sky:     { bg: "bg-sky-100",     border: "border-sky-300",     text: "text-sky-900",     ring: "ring-sky-400",     dot: "bg-sky-500" },
-  emerald: { bg: "bg-emerald-100", border: "border-emerald-300", text: "text-emerald-900", ring: "ring-emerald-400", dot: "bg-emerald-500" },
-  amber:   { bg: "bg-amber-100",   border: "border-amber-300",   text: "text-amber-900",   ring: "ring-amber-400",   dot: "bg-amber-500" },
-  rose:    { bg: "bg-rose-100",    border: "border-rose-300",    text: "text-rose-900",    ring: "ring-rose-400",    dot: "bg-rose-500" },
-  violet:  { bg: "bg-violet-100",  border: "border-violet-300",  text: "text-violet-900",  ring: "ring-violet-400",  dot: "bg-violet-500" },
-  fuchsia: { bg: "bg-fuchsia-100", border: "border-fuchsia-300", text: "text-fuchsia-900", ring: "ring-fuchsia-400", dot: "bg-fuchsia-500" },
-  teal:    { bg: "bg-teal-100",    border: "border-teal-300",    text: "text-teal-900",    ring: "ring-teal-400",    dot: "bg-teal-500" },
-  orange:  { bg: "bg-orange-100",  border: "border-orange-300",  text: "text-orange-900",  ring: "ring-orange-400",  dot: "bg-orange-500" },
-  slate:   { bg: "bg-slate-100",   border: "border-slate-300",   text: "text-slate-900",   ring: "ring-slate-400",   dot: "bg-slate-500" },
+  sky:     family("9"),
+  emerald: family("7"),
+  amber:   family("5"),
+  rose:    family("3"),
+  violet:  family("1"),
+  fuchsia: family("2"),
+  teal:    family("8"),
+  orange:  family("4"),
+  slate:   family("neutral"),
 } as const;
 
 export type ColorToken = keyof typeof colorPalette;
@@ -26,36 +38,39 @@ export function colorClasses(token: string | null | undefined): typeof colorPale
   return colorPalette[(token as ColorToken)] ?? colorPalette.sky;
 }
 
-/** The ten muted category-color pairs from the Clawnify Apps design system.
- *  Color belongs to data — category pills and map markers hash to a stable pair. */
-export const PILL_COLORS: { bg: string; text: string }[] = [
-  { bg: "#FEF2F2", text: "#DC2626" },
-  { bg: "#ECFDF5", text: "#059669" },
-  { bg: "#EFF6FF", text: "#2563EB" },
-  { bg: "#FFFBEB", text: "#D97706" },
-  { bg: "#F5F3FF", text: "#7C3AED" },
-  { bg: "#F0FDFA", text: "#0D9488" },
-  { bg: "#FDF2F8", text: "#DB2777" },
-  { bg: "#FFF7ED", text: "#EA580C" },
-  { bg: "#FAF5FF", text: "#9333EA" },
-  { bg: "#F0FDF4", text: "#16A34A" },
-];
+/** The ten category families' hues (DESIGN.md → Colors), in stop order. */
+const FAMILY_HUES = [265, 301, 337, 13, 49, 85, 121, 157, 193, 229];
 
-/** Stable color for a category by hashing its name — same value, same color, app-wide. */
-export function pillColor(value: string): { bg: string; text: string } {
-  let hash = 0;
-  for (let i = 0; i < value.length; i++) hash = ((hash << 5) - hash + value.charCodeAt(i)) | 0;
-  return PILL_COLORS[Math.abs(hash) % PILL_COLORS.length];
+/** A category's stored colour (a hex such as "#EA580C", picked in the editor or
+ *  sent by the agent through the API) as the category family nearest its hue,
+ *  so chips and pins draw from the tokens and read in light and dark. A colour
+ *  with almost no hue (white, greys) is the neutral family. */
+export function categoryFamily(color: string | null | undefined): string {
+  let hex = (color ?? "").trim().replace(/^#/, "");
+  if (/^[0-9a-f]{3}$/i.test(hex)) hex = hex.replace(/./g, (c) => c + c);
+  if (!/^[0-9a-f]{6}$/i.test(hex)) return "neutral";
+  // sRGB → OKLab (Björn Ottosson's matrices), for the hue the tokens are built on.
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  if (Math.hypot(A, B) < 0.04) return "neutral";
+  const hue = ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360;
+  const distance = (h: number) => Math.abs(((hue - h + 540) % 360) - 180);
+  let best = 0;
+  FAMILY_HUES.forEach((h, i) => { if (distance(h) < distance(FAMILY_HUES[best])) best = i; });
+  return String(best);
 }
 
-/** The category palette swatches offered in the category editor. */
-export const CATEGORY_SWATCHES = PILL_COLORS.map((p) => p.text);
-
-/** Build the inline style for a category chip from a stored hex color. */
-export function categoryChipStyle(color: string | null | undefined): { backgroundColor: string; color: string } {
-  const text = color || "#475569";
-  return { backgroundColor: `color-mix(in srgb, ${text} 12%, transparent)`, color: text };
-}
+/** The colours offered in the category editor, one per family: the value saved
+ *  is the family's solid as a hex, so the API keeps returning a plain colour
+ *  and it maps straight back to the same family. */
+export const CATEGORY_SWATCHES = ["#4977EC", "#9952ED", "#CD34B0", "#DE355D", "#C0632A", "#9D7B2A", "#768B2C", "#329562", "#32918E", "#2F8BB0"];
 
 /** Format an ISO date 'YYYY-MM-DD' (or datetime) to a short label. */
 export function formatDate(iso: string | null | undefined, opts?: Intl.DateTimeFormatOptions): string {
