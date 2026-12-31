@@ -4,13 +4,11 @@ import { PRINT, printTilt } from "../../../shared/prints";
 export interface PinOptions {
   /** One of the category families: "0" to "9", or "neutral". */
   family: string;
-  /** What stands in the pin: a stop's number, or a place's initial. */
+  /** What stands in the pin: a stop's number, or a place's initial. A photo stands without it. */
   text: string;
   visited?: boolean;
-  /** Shown above the pin as a printed photo. */
-  photo?: { id: number; url: string; slide: number } | null;
-  /** The row it belongs to is under the pointer. */
-  active?: boolean;
+  /** The printed photo that is the pin, in place of the round one. */
+  photo?: { id: number; url: string; slide: number; small: boolean; onBroken: () => void } | null;
 }
 
 const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
@@ -22,38 +20,37 @@ const el = (tag: string, className: string) => {
 };
 
 /**
- * A place on the map: a small pin in its colour, exactly on the spot. A place
- * with a photo also has the photo itself, printed: white border, wide at the
- * bottom, leaning a little, standing on its pin.
+ * A place on the map. With a photo, the photo is the pin: a print with a white
+ * border, wide at the bottom, leaning a little, its tip exactly on the spot.
+ * Where photos crowd each other it is a small one, centred on the spot. Without
+ * a photo, a small round pin in the place's colour.
  */
-export function placeIcon({ family, text, visited, photo, active }: PinOptions): L.DivIcon {
-  const root = el("div", `place-pin${active ? " is-active" : ""}`);
-  root.style.setProperty("--pin", `var(--cat-${family}-solid)`);
-  root.style.setProperty("--pin-fill", `var(--cat-${family}-tint)`);
-  root.style.setProperty("--pin-ink", `var(--cat-${family}-text)`);
+export function placeIcon({ family, text, visited, photo }: PinOptions): L.DivIcon {
+  const root = el("div", "place-pin");
+  const check = visited ? el("span", "place-check") : null;
+  if (check) check.innerHTML = CHECK;
 
   if (photo) {
-    const print = el("div", "print");
-    print.style.setProperty("--tilt", `${printTilt(photo.id)}deg`);
-    print.style.setProperty("--slide", `${photo.slide}px`);
+    root.style.setProperty("--tilt", `${printTilt(photo.id)}deg`);
+    root.style.setProperty("--slide", `${photo.slide}px`);
+    const print = el("div", photo.small ? "print print-small" : "print");
     const img = el("img", "print-photo") as HTMLImageElement;
-    img.src = photo.url;
     img.alt = "";
     img.draggable = false;
-    // A photo that will not load leaves the pin on its own, not a blank card.
-    img.onerror = () => print.remove();
+    img.onerror = photo.onBroken;
+    img.src = photo.url;
     print.appendChild(img);
+    if (check) print.appendChild(check);
+    if (!photo.small) root.appendChild(el("span", "print-tip"));
     root.appendChild(print);
-  }
-
-  const dot = el("span", "place-dot");
-  dot.textContent = text;
-  root.appendChild(dot);
-
-  if (visited) {
-    const check = el("span", "place-check");
-    check.innerHTML = CHECK;
-    root.appendChild(check);
+  } else {
+    root.style.setProperty("--pin", `var(--cat-${family}-solid)`);
+    root.style.setProperty("--pin-fill", `var(--cat-${family}-tint)`);
+    root.style.setProperty("--pin-ink", `var(--cat-${family}-text)`);
+    const dot = el("span", "place-dot");
+    dot.textContent = text;
+    root.appendChild(dot);
+    if (check) root.appendChild(check);
   }
 
   return L.divIcon({
@@ -61,7 +58,7 @@ export function placeIcon({ family, text, visited, photo, active }: PinOptions):
     html: root,
     iconSize: [26, 26],
     iconAnchor: [13, 13],
-    popupAnchor: [0, photo ? -(PRINT.height + PRINT.lift) : -12],
+    popupAnchor: [0, !photo ? -12 : photo.small ? -16 : -(PRINT.height + PRINT.lift)],
     tooltipAnchor: [14, 0],
   });
 }

@@ -126,16 +126,7 @@ export interface MapConfig {
   defaultZoom: number;
 }
 
-/** A place found by name, not saved yet. */
-export interface FoundPlace {
-  name: string;
-  address: string;
-  display_name: string;
-  lat: number;
-  lng: number;
-  /** The category icon that suits it, when one clearly does. */
-  icon: string | null;
-}
+export type { FoundPlace } from "../shared/places";
 
 export interface Stats {
   trips: number;

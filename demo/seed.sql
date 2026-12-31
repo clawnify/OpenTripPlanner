@@ -7,14 +7,14 @@ INSERT INTO categories (id,name,color,icon,created_at) VALUES
 (4,'Shopping','#CD34B0','shopping-bag',datetime('now','-30 days'));
 
 INSERT INTO pois (id,name,category_id,lat,lng,address,price,currency,visited,favorite,rating,notes,created_at,image_url,image_credit,image_source) VALUES
-(1,'Riverside Tower Walk',2,38.6916,-9.2160,'Riverside promenade (sample)',8,'EUR',0,1,5,'Go early, before the tour buses.',datetime('now','-20 days'),'/samples/belem-tower.jpg','Szilas, CC0','https://commons.wikimedia.org/wiki/File:Torre_de_Bel%C3%A9m_2006-01-03_Lisbon_01.jpg'),
-(2,'Harbour Food Hall',1,38.7077,-9.1459,'Waterfront (sample)',NULL,'EUR',0,1,5,'Shared tables, many small stalls.',datetime('now','-20 days'),'/samples/time-out-market.jpg','Ji Soo Song, CC BY 2.0','https://commons.wikimedia.org/wiki/File:Lisbon_Time_Out_Market_(48679798813).jpg'),
-(3,'Old Town Viewpoint',2,38.7128,-9.1287,'Old town hill (sample)',NULL,'EUR',1,1,4,'Best at sunset.',datetime('now','-19 days'),'/samples/alfama.jpg','Jakub Hałun, CC BY 4.0','https://commons.wikimedia.org/wiki/File:View_from_Miradouro_de_Santa_Luzia,_Lisbon,_20250606_1956_0415.jpg'),
+(1,'Riverside Tower Walk',2,38.6916,-9.2160,'Riverside promenade (sample)',8,'EUR',0,1,5,'Go early, before the tour buses.',datetime('now','-20 days'),'/samples/belem-tower.svg','Szilas, CC0','https://commons.wikimedia.org/wiki/File:Torre_de_Bel%C3%A9m_2006-01-03_Lisbon_01.jpg'),
+(2,'Harbour Food Hall',1,38.7077,-9.1459,'Waterfront (sample)',NULL,'EUR',0,1,5,'Shared tables, many small stalls.',datetime('now','-20 days'),'/samples/time-out-market.svg','Ji Soo Song, CC BY 2.0','https://commons.wikimedia.org/wiki/File:Lisbon_Time_Out_Market_(48679798813).jpg'),
+(3,'Old Town Viewpoint',2,38.7128,-9.1287,'Old town hill (sample)',NULL,'EUR',1,1,4,'Best at sunset.',datetime('now','-19 days'),'/samples/alfama.svg','Jakub Hałun, CC BY 4.0','https://commons.wikimedia.org/wiki/File:View_from_Miradouro_de_Santa_Luzia,_Lisbon,_20250606_1956_0415.jpg'),
 (4,'Hilltop Guesthouse',3,38.7139,-9.1394,'City centre (sample)',140,'EUR',0,0,4,'Check-in from 15:00.',datetime('now','-18 days'),NULL,NULL,NULL),
-(5,'Makers'' Market',4,38.7016,-9.1786,'West riverside (sample)',NULL,'EUR',0,0,4,'Open weekends only.',datetime('now','-15 days'),'/samples/lx-factory.jpg','Bex Walton, CC BY 2.0','https://commons.wikimedia.org/wiki/File:LX_Factory_(22342591986).jpg'),
+(5,'Makers'' Market',4,38.7016,-9.1786,'West riverside (sample)',NULL,'EUR',0,0,4,'Open weekends only.',datetime('now','-15 days'),'/samples/lx-factory.svg','Bex Walton, CC BY 2.0','https://commons.wikimedia.org/wiki/File:LX_Factory_(22342591986).jpg'),
 (6,'Tiled Corner Café',1,38.7110,-9.1360,'Lower town (sample)',12,'EUR',0,0,4,NULL,datetime('now','-12 days'),NULL,NULL,NULL),
 (7,'Botanical Garden Loop',2,38.7180,-9.1500,'Garden district (sample)',5,'EUR',0,0,3,'About an hour on foot.',datetime('now','-10 days'),NULL,NULL,NULL),
-(8,'Cloister by the River',2,38.6979,-9.2065,'Riverside promenade (sample)',10,'EUR',0,0,5,'Closed on Mondays.',datetime('now','-9 days'),'/samples/jeronimos-monastery.jpg','Jakub Hałun, CC BY 4.0','https://commons.wikimedia.org/wiki/File:Jer%C3%B3nimos_Monastery_in_Bel%C3%A9m,_Lisbon,_20250604_1343_9263.jpg');
+(8,'Cloister by the River',2,38.6979,-9.2065,'Riverside promenade (sample)',10,'EUR',0,0,5,'Closed on Mondays.',datetime('now','-9 days'),'/samples/jeronimos-monastery.svg','Jakub Hałun, CC BY 4.0','https://commons.wikimedia.org/wiki/File:Jer%C3%B3nimos_Monastery_in_Bel%C3%A9m,_Lisbon,_20250604_1343_9263.jpg');
 
 INSERT INTO trips (id,title,destination,start_date,end_date,notes,color,created_at) VALUES
 (1,'Long weekend in Lisbon','Lisbon, Portugal',date('now','+14 days'),date('now','+16 days'),'Slow mornings, one big sight a day, dinner by the water.','amber',datetime('now','-9 days')),

@@ -32,8 +32,11 @@ export function TripMap({
 }) {
   const { mapConfig } = useApp();
 
-  const { places, legs } = useMemo(() => {
+  const { places, legs, shownAs } = useMemo(() => {
     const places: MapPlace[] = [];
+    // A place visited twice has two numbers but only one photo: its first stop shows it.
+    const photoOf = new Map<number, number>();
+    const shownAs = new Map<number, number>();
     const legs: Leg[] = [];
     days.forEach((day, i) => {
       if (focusDay !== null && day.id !== focusDay) return;
@@ -42,6 +45,11 @@ export function TripMap({
       day.stops.forEach((s, n) => {
         if (s.poi_lat == null || s.poi_lng == null) return;
         line.push([s.poi_lat, s.poi_lng]);
+        if (s.poi_id != null && s.poi_image_url) {
+          const first = photoOf.get(s.poi_id);
+          if (first !== undefined) return void shownAs.set(s.id, first);
+          photoOf.set(s.poi_id, s.id);
+        }
         places.push({
           id: s.id, lat: s.poi_lat, lng: s.poi_lng, name: s.poi_name ?? "Stop", family, text: String(n + 1),
           photo: s.poi_image_url, rank: s.poi_favorite ? 1 : 0,
@@ -49,7 +57,7 @@ export function TripMap({
       });
       if (line.length > 1) legs.push({ dayId: day.id, family, line });
     });
-    return { places, legs };
+    return { places, legs, shownAs };
   }, [days, focusDay]);
 
   if (!mapConfig) return null;
@@ -72,7 +80,7 @@ export function TripMap({
             interactive={false}
           />
         ))}
-        <PlaceMarkers places={places} activeId={activeStop} onHover={onHoverStop} />
+        <PlaceMarkers places={places} activeId={activeStop === null ? null : shownAs.get(activeStop) ?? activeStop} onHover={onHoverStop} />
       </MapContainer>
 
       {days.length > CHIPS && (
