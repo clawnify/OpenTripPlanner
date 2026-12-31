@@ -385,6 +385,8 @@ aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted-foregr
 .leaflet-container a:focus,
 .leaflet-marker-icon:focus { outline: none; }
 .leaflet-marker-icon:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 9999px; }
+.leaflet-marker-icon:has(.print):focus-visible { outline: none; }
+.leaflet-marker-icon:focus-visible .print { outline: 2px solid var(--ring); outline-offset: 2px; }
 /* …but keep popup text selectable. */
 .leaflet-popup-content,
 .leaflet-popup-content * {
@@ -438,8 +440,8 @@ aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted-foregr
 }
 .leaflet-control-attribution a { color: var(--foreground) !important; }
 
-/* A place on the map: a pin in its colour, exactly on the spot. The map is the
-   one place colour is data. */
+/* A place on the map: its photo as a print with its tip on the spot, or a round
+   pin in its colour. The map is the one place colour is data. */
 .place-pin { position: relative; width: 26px; height: 26px; }
 .place-dot {
   position: absolute;
@@ -490,12 +492,37 @@ aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted-foregr
 .print-photo { display: block; width: 100%; height: 100%; border-radius: 1px; object-fit: cover; }
 /* Leaflet frees every image in a marker from its box; this one belongs in it. */
 .leaflet-container .leaflet-marker-pane .print-photo { width: 100% !important; max-width: 100% !important; }
+/* The spot is the middle of the 26px box. The tip points at it, tucked under the
+   paper, and stays there when the print slides aside or grows. */
+.print-tip {
+  position: absolute;
+  left: 6px;
+  bottom: 13px;
+  width: 14px;
+  height: 13px;
+  background: var(--print-paper);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.place-pin:has(.print) { filter: drop-shadow(0 1px 1px rgba(28, 40, 64, 0.35)); }
 .place-pin .print {
   position: absolute;
   left: calc(-21px + var(--slide, 0px));
-  bottom: 23px;
+  bottom: 21px;
+  transform-origin: calc(50% - var(--slide, 0px)) 100%;
   transition: transform 160ms ease-out;
 }
+/* In the paper's wide bottom edge, clear of the picture. */
+.print .place-check { right: 3px; bottom: 0; }
+/* No room for the whole print: a small one, centred on the spot like a round pin. */
+.place-pin .print-small {
+  left: -3px;
+  bottom: -3px;
+  width: 32px;
+  height: 32px;
+  padding: 3px;
+  transform-origin: 50% 50%;
+}
+.print-small .place-check { right: -4px; bottom: -4px; }
 .leaflet-marker-icon:hover { z-index: 9999 !important; }
 .leaflet-marker-icon:hover .print,
 .place-pin.is-active .print { transform: rotate(0deg) scale(1.35); }

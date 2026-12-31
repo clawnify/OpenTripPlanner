@@ -5,7 +5,7 @@ import { fitPrints, PRINT } from "./prints.ts";
 const at = (id: number, x: number, y: number) => ({ id, x, y });
 const fit = (...args: Parameters<typeof fitPrints>) => [...fitPrints(...args)];
 
-test("photos far apart all stand straight above their pins", () => {
+test("photos far apart all stand straight above their spots", () => {
   assert.deepEqual(fit([at(1, 0, 0), at(2, 200, 0), at(3, 0, 200)]), [[1, 0], [2, 0], [3, 0]]);
 });
 
