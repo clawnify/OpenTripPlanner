@@ -20,6 +20,7 @@ test("both services read the same", () => {
 test("a house without a name goes by its street, and entries without a spot or a name are left out", () => {
   const { name: _, ...house } = market;
   assert.equal(readPlaces({ features: [{ geometry: at, properties: house }] })[0]?.name, "Praça Dom Luís I 49");
+  assert.equal(readPlaces({ features: [{ geometry: at, properties: { ...market, name: "" } }] })[0]?.name, "Praça Dom Luís I 49");
   assert.deepEqual(readPlaces({ features: [{ properties: market }, { geometry: at, properties: {} }, { geometry: at }] }), []);
   assert.deepEqual(readPlaces({}), []);
 });

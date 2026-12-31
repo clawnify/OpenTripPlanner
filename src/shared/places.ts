@@ -41,13 +41,13 @@ function iconFor(key = "", value = ""): string | null {
 
 function toPlace(f: Feature): FoundPlace | null {
   const props = f.properties ?? {};
-  const p = (typeof props.geocoding === "object" ? props.geocoding : props) as Props;
+  const p = (props.geocoding && typeof props.geocoding === "object" ? props.geocoding : props) as Props;
   const [lng, lat] = f.geometry?.coordinates ?? [];
   if (typeof lat !== "number" || typeof lng !== "number") return null;
   const street = p.street ? [p.street, p.housenumber].filter(Boolean).join(" ") : undefined;
-  const name = p.name ?? street ?? p.city ?? p.country;
+  const name = p.name || street || p.city || p.country;
   if (!name) return null;
-  const parts = [street, p.postcode && p.city ? `${p.postcode} ${p.city}` : p.city ?? p.county ?? p.state, p.country];
+  const parts = [street, p.postcode && p.city ? `${p.postcode} ${p.city}` : p.city || p.county || p.state, p.country];
   const address = [...new Set(parts.filter((x): x is string => !!x && x !== name))].join(", ");
   return { name, address, display_name: [name, address].filter(Boolean).join(", "), lat, lng, icon: iconFor(p.osm_key, p.osm_value) };
 }
