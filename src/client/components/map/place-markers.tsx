@@ -88,6 +88,16 @@ function PlaceMarker({
     el?.classList.toggle("is-active", active);
     el?.setAttribute("aria-label", place.name);
   }, [active, icon, place.name]);
+  // Zooming can redraw a photo away from under a still pointer, which then never
+  // "leaves" it: the hover ends when the zoom starts.
+  useMapEvents({
+    zoomstart: () => {
+      if (!hovered) return;
+      setHovered(false);
+      onHover?.(null);
+      marker.current?.closeTooltip();
+    },
+  });
   const handlers = useMemo(
     () => ({
       mouseover: () => { setHovered(true); onHover?.(id); },
