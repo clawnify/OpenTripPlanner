@@ -2,16 +2,17 @@
   "$schema": "https://app.clawnify.com/schema/v1/clawnify.json",
   "version": 1,
   "name": "Trips",
-  "description": "Open-source, self-hosted trip planner and map place tracker — a Wanderlog / TripIt / Roadtrippers alternative. Save points of interest on an interactive map (category-colored markers, click-to-add with reverse geocoding), track which you've visited or favorited, and build day-by-day itineraries that draw your route on the map. Your agent can plan whole trips end to end through the app's JSON API — geocode an address, drop a place, then assemble days and ordered stops. Uses free OpenStreetMap tiles out of the box; set MAPTILER_KEY for crisper MapTiler tiles.",
+  "description": "Open-source trip planner: a day-by-day itinerary beside a map, with the flights, stays and tickets in it. Drag stops between days, see the distance from one to the next, and send whoever is travelling a read-only page that opens on a phone. Places with a photo sit on the map as small prints. Your agent plans whole trips through the app's API and files a booking from its confirmation email. Works with free OpenStreetMap tiles; set MAPTILER_KEY for MapTiler's.",
   "icon": "icon.svg",
   "tags": [
     "trip-planner",
     "travel",
     "itinerary",
     "itinerary-planner",
+    "itinerary-builder",
     "map",
+    "bookings",
     "points-of-interest",
-    "place-tracker",
     "leaflet",
     "openstreetmap",
     "tripit-alternative",
@@ -24,11 +25,25 @@
     "storage": true
   },
   "env": {
-    "optional": ["MAPTILER_KEY"]
+    "optional": [
+      "MAPTILER_KEY"
+    ]
+  },
+  "api": {
+    "public_routes": [
+      {
+        "path": "/t/*",
+        "methods": [
+          "GET"
+        ]
+      }
+    ],
+    "server_routes": [
+      "/t/*"
+    ]
   },
   "deploy": {
-    "title": "Plan your next trip on a map",
-    "subtitle": "Like Wanderlog or TripIt — save places, build day-by-day itineraries",
+    "subtitle": "A day-by-day itinerary beside a map, with your bookings in it",
     "prompts": [
       {
         "key": "destinations",

@@ -93,7 +93,7 @@ export function SettingsPage() {
             <p>
               The map uses free OpenStreetMap tiles by default. To switch to crisper, higher-rate-limit
               MapTiler tiles, set a <span className="font-medium text-foreground">MAPTILER_KEY</span> environment
-              variable on this app — the map picks it up automatically, no code changes.
+              variable on this app. The map picks it up on its own.
             </p>
           </div>
         </Card>

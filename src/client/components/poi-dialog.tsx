@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Search, Star, Check, Trash2, Loader2, Upload, X, Image as ImageIcon } from "lucide-react";
+import { Search, Star, Check, Trash2, Loader2, Upload, X, ImagePlus, Image as ImageIcon } from "lucide-react";
 import { useApp } from "@/context";
-import { api } from "@/api";
+import { api, uploadImage } from "@/api";
 import { categoryFamily, cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,10 +9,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import type { Poi, GeocodeResult } from "@/types";
+import type { FoundPlace, Poi } from "@/types";
 import { ConfirmButton } from "@/components/confirm-button";
 
+/** Who took a photo that came from Wikimedia, as its licence asks. */
+export function PhotoCredit({ poi }: { poi: Pick<Poi, "image_url" | "image_credit" | "image_source"> }) {
+  if (!poi.image_url || !poi.image_credit) return null;
+  return (
+    <div className="truncate text-xs text-muted-foreground">
+      Photo:{" "}
+      {poi.image_source ? (
+        <a href={poi.image_source} target="_blank" rel="noreferrer" className="underline underline-offset-2">{poi.image_credit}</a>
+      ) : poi.image_credit}
+    </div>
+  );
+}
+
 export interface PoiDraft {
+  name?: string;
   lat?: number;
   lng?: number;
   address?: string | null;
@@ -46,11 +60,15 @@ export function PoiDialog({ open, onOpenChange, poi, draft, onSaved }: Props) {
   const [saving, setSaving] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [noPhoto, setNoPhoto] = useState<string | null>(null);
+  // The photo as it is saved now: finding one saves it at once, credit and all.
+  const [photo, setPhoto] = useState<Poi | undefined>(undefined);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    setName(poi?.name ?? "");
+    setName(poi?.name ?? draft?.name ?? "");
     setCategoryId(poi?.category_id ? String(poi.category_id) : NONE);
     setAddress(poi?.address ?? draft?.address ?? "");
     setLat(poi ? String(poi.lat) : draft?.lat !== undefined ? String(draft.lat) : "");
@@ -63,13 +81,15 @@ export function PoiDialog({ open, onOpenChange, poi, draft, onSaved }: Props) {
     setImageUrl(poi?.image_url ?? "");
     setLink(poi?.link ?? "");
     setNotes(poi?.notes ?? "");
+    setPhoto(poi);
+    setNoPhoto(null);
   }, [open, poi, draft, app.settings.currency]);
 
   async function findOnMap() {
     if (!address.trim()) return;
     setGeocoding(true);
     try {
-      const res = await api<{ results: GeocodeResult[] }>("GET", `/api/geocode?q=${encodeURIComponent(address.trim())}`);
+      const res = await api<{ results: FoundPlace[] }>("GET", `/api/geocode?q=${encodeURIComponent(address.trim())}`);
       const first = res.results[0];
       if (first) {
         setLat(String(first.lat));
@@ -91,16 +111,26 @@ export function PoiDialog({ open, onOpenChange, poi, draft, onSaved }: Props) {
     if (!file) return;
     setUploading(true);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/uploads", { method: "POST", body: fd });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");
-      setImageUrl(data.url);
+      setImageUrl(await uploadImage(file));
     } catch (err) {
       app.setError((err as Error).message);
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function findPhoto() {
+    if (!poi) return;
+    setFinding(true);
+    setNoPhoto(null);
+    try {
+      const found = await app.findPhoto(poi.id);
+      setPhoto(found);
+      setImageUrl(found.image_url ?? "");
+    } catch (err) {
+      setNoPhoto((err as Error).message);
+    } finally {
+      setFinding(false);
     }
   }
 
@@ -264,11 +294,21 @@ export function PoiDialog({ open, onOpenChange, poi, draft, onSaved }: Props) {
               )}
               <div className="flex-1 space-y-2">
                 <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="hidden" onChange={onUpload} />
-                <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label="Upload photo">
-                  {uploading ? <Loader2 className="animate-spin" /> : <Upload />}
-                  {uploading ? "Uploading…" : "Upload photo"}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading}>
+                    {uploading ? <Loader2 className="animate-spin" /> : <Upload />}
+                    {uploading ? "Uploading…" : "Upload photo"}
+                  </Button>
+                  {poi && (
+                    <Button type="button" variant="outline" onClick={() => void findPhoto()} disabled={finding}>
+                      {finding ? <Loader2 className="animate-spin" /> : <ImagePlus />}
+                      {finding ? "Looking…" : "Find a photo"}
+                    </Button>
+                  )}
+                </div>
                 <Input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="or paste an image URL" aria-label="Image URL" />
+                {photo?.image_url === imageUrl && <PhotoCredit poi={photo} />}
+                {noPhoto && <p role="status" className="text-[0.8125rem] text-muted-foreground">{noPhoto}</p>}
               </div>
             </div>
           </div>

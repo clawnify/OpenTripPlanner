@@ -7,11 +7,13 @@
     "dev": "pnpm db:migrate && concurrently -n ui,api -c cyan,green \"vite\" \"wrangler dev --port 8787\"",
     "db:migrate": "wrangler d1 execute open-trip-planner-db --local --file=schema.sql",
     "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test 'src/**/*.test.ts'"
   },
   "dependencies": {
-    "@clawnify/app": "^0.4.17",
+    "@clawnify/app": "^0.4.23",
     "@clawnify/db": "^0.4.4",
+    "@dnd-kit/core": "^6.3.1",
     "@hono/zod-openapi": "^0.18.0",
     "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/react-dialog": "^1.1.15",
@@ -26,6 +28,7 @@
     "@radix-ui/react-tooltip": "^1.2.8",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
+    "cmdk": "^1.1.1",
     "hono": "^4.6.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.575.0",

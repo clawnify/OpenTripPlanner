@@ -36,12 +36,12 @@ export function CategoriesPage() {
         </Button>
       </header>
 
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto bg-background">
         {categories.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 px-6 py-24 text-center">
             <Tags className="h-8 w-8 text-muted-foreground" />
             <p className="text-[0.9375rem] font-semibold">No categories yet</p>
-            <p className="max-w-xs text-sm text-muted-foreground">Categories color your places on the map — add one to get started.</p>
+            <p className="max-w-xs text-sm text-muted-foreground">Categories color your places on the map. Add one to get started.</p>
             <Button variant="outline" className="mt-1" onClick={openNew} aria-label="New category">
               <Plus /> New category
             </Button>

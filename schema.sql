@@ -34,7 +34,9 @@ CREATE TABLE IF NOT EXISTS pois (
   notes TEXT,
   image_url TEXT,
   link TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  image_credit TEXT,                         -- author and licence of a photo that needs them shown
+  image_source TEXT                          -- the page that photo comes from
 );
 
 CREATE INDEX IF NOT EXISTS idx_pois_category ON pois(category_id);
@@ -49,7 +51,8 @@ CREATE TABLE IF NOT EXISTS trips (
   cover_url TEXT,
   notes TEXT,
   color TEXT NOT NULL DEFAULT 'sky',
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  share_token TEXT                           -- secret of the read-only page at /t/<token>, NULL when not shared
 );
 
 -- ── Trip days (one per day of a trip) ────────────────────────────
@@ -72,7 +75,31 @@ CREATE TABLE IF NOT EXISTS day_stops (
   sort_order INTEGER NOT NULL DEFAULT 0,
   arrive_time TEXT,                          -- 'HH:MM'
   duration_min INTEGER,
-  note TEXT
+  note TEXT,
+  title TEXT                                 -- a stop with no saved place: "Free afternoon"
 );
 
 CREATE INDEX IF NOT EXISTS idx_day_stops_day ON day_stops(day_id);
+
+-- ── Bookings (flights, stays, tickets: what is already reserved) ──
+CREATE TABLE IF NOT EXISTS bookings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  trip_id INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  type TEXT NOT NULL DEFAULT 'other',        -- flight, train, bus, ferry, car, stay, activity, restaurant, other
+  title TEXT NOT NULL,
+  start_date TEXT,                           -- 'YYYY-MM-DD', the day it shows on
+  start_time TEXT,                           -- 'HH:MM', local to the place it starts
+  end_date TEXT,
+  end_time TEXT,
+  location TEXT,                             -- the address, or where a journey leaves from
+  end_location TEXT,                         -- where a journey arrives
+  confirmation TEXT,                         -- never on the shared page
+  price REAL,                                -- never on the shared page
+  currency TEXT,
+  link TEXT,
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_bookings_trip ON bookings(trip_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_trips_share ON trips(share_token);

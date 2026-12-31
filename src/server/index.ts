@@ -3,8 +3,14 @@ import { z } from "zod";
 import { createApp } from "@clawnify/app";
 import { query, get, run } from "./db";
 import { initUploads, putUpload, getUpload, deleteUpload } from "./uploads";
+import { findPlaces, placeAt } from "./place-search";
+import { findPhoto } from "./photos";
+import { registerShare } from "./share";
+import { registerTrips } from "./trips";
+import { addDays } from "../shared/itinerary";
 import {
   DEFAULT_SETTINGS,
+  SEED_BOOKINGS,
   SEED_CATEGORIES,
   SEED_POIS,
   SEED_TRIP,
@@ -17,14 +23,23 @@ type Env = {
     DB: D1Database;
     UPLOADS: R2Bucket;
     MAPTILER_KEY?: string;
+    CLAWNIFY_PUBLIC_ORIGIN?: string;
   };
 };
 
 const app = createApp<Env>({
   title: "OpenTripPlanner",
   version: "1.0.0",
-  description: "Map place tracker + day-by-day itinerary planner",
+  description: "Day-by-day itineraries on a map, with the bookings in them",
 });
+export type App = typeof app;
+
+// A route's body that fails its schema answers { error } like every other failure.
+app.defaultHook = (result, c) => {
+  if (!result.success) {
+    return c.json({ error: result.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ") }, 400);
+  }
+};
 
 app.use("*", async (c, next) => {
   initUploads(c.env.UPLOADS);
@@ -77,23 +92,28 @@ async function seedSampleTrip(): Promise<void> {
 
   for (const p of SEED_POIS) {
     await run(
-      `INSERT INTO pois (name, category_id, lat, lng, address, price, currency, visited, favorite, rating)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [p.name, categoryIds.get(p.category) ?? null, p.lat, p.lng, p.address, p.price, p.currency, p.visited, p.favorite, p.rating],
+      `INSERT INTO pois (name, category_id, lat, lng, address, price, currency, visited, favorite, rating, image_url, image_credit, image_source)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        p.name, categoryIds.get(p.category) ?? null, p.lat, p.lng, p.address, p.price, p.currency, p.visited, p.favorite, p.rating,
+        p.image, p.credit, p.source,
+      ],
     );
   }
   const poiIds = await idsByName("SELECT id, name FROM pois");
 
+  // The sample trip is always a month away, so it opens as an upcoming one.
+  const start = addDays(new Date().toISOString().slice(0, 10), 30);
   await run(
     `INSERT INTO trips (title, destination, start_date, end_date, notes, color)
      VALUES (?, ?, ?, ?, ?, ?)`,
-    [SEED_TRIP.title, SEED_TRIP.destination, SEED_TRIP.start_date, SEED_TRIP.end_date, SEED_TRIP.notes, SEED_TRIP.color],
+    [SEED_TRIP.title, SEED_TRIP.destination, start, addDays(start, SEED_DAYS.length - 1), SEED_TRIP.notes, SEED_TRIP.color],
   );
   const trip = await get<{ id: number }>("SELECT id FROM trips ORDER BY id DESC LIMIT 1");
   if (!trip) return;
 
   for (const d of SEED_DAYS) {
-    await run("INSERT INTO trip_days (trip_id, day_index, date, title) VALUES (?, ?, ?, ?)", [trip.id, d.day_index, d.date, d.title]);
+    await run("INSERT INTO trip_days (trip_id, day_index, date, title) VALUES (?, ?, ?, ?)", [trip.id, d.day_index, addDays(start, d.day_index - 1), d.title]);
   }
   const dayRows = await query<{ id: number; day_index: number }>("SELECT id, day_index FROM trip_days WHERE trip_id = ?", [trip.id]);
   const dayIds = new Map(dayRows.map((r) => [r.day_index, r.id]));
@@ -105,6 +125,17 @@ async function seedSampleTrip(): Promise<void> {
     await run(
       "INSERT INTO day_stops (day_id, poi_id, sort_order, arrive_time, duration_min) VALUES (?, ?, ?, ?, ?)",
       [dayId, poiId, s.sort_order, s.arrive_time, s.duration_min],
+    );
+  }
+
+  for (const b of SEED_BOOKINGS) {
+    await run(
+      `INSERT INTO bookings (trip_id, type, title, start_date, start_time, end_date, end_time, location, end_location, confirmation, price, currency)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        trip.id, b.type, b.title, addDays(start, b.start_day - 1), b.start_time, addDays(start, b.end_day - 1), b.end_time,
+        b.location, b.end_location, b.confirmation, b.price, b.currency,
+      ],
     );
   }
 }
@@ -182,38 +213,28 @@ app.get("/api/config", async (c) => {
   });
 });
 
-// ── Geocoding (Nominatim proxy) ────────────────────────────────────
-
-const NOMINATIM_HEADERS = { "User-Agent": "open-trip-planner (clawnify.com)" };
+// ── Place search ───────────────────────────────────────────────────
 
 app.get("/api/geocode", async (c) => {
-  const q = c.req.query("q")?.trim();
+  const q = c.req.query("q")?.trim().slice(0, 200);
   if (!q) return c.json({ results: [] });
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`;
+  const lat = parseFloat(c.req.query("lat") ?? "");
+  const lng = parseFloat(c.req.query("lng") ?? "");
+  const near = Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
   try {
-    const res = await fetch(url, { headers: NOMINATIM_HEADERS });
-    if (!res.ok) return c.json({ results: [] });
-    const data = (await res.json()) as Array<{ display_name: string; lat: string; lon: string }>;
-    const results = data.map((d) => ({ display_name: d.display_name, lat: parseFloat(d.lat), lng: parseFloat(d.lon) }));
-    return c.json({ results });
+    return c.json({ results: await findPlaces(q, near) });
   } catch {
-    return c.json({ results: [] });
+    // Not an empty list: "no such place" and "could not look" lead to different next steps.
+    return c.json({ error: "Place search can't be reached right now." }, 502);
   }
 });
 
 app.get("/api/reverse", async (c) => {
-  const lat = c.req.query("lat");
-  const lng = c.req.query("lng");
-  if (!lat || !lng) return c.json({ error: "lat and lng required" }, 400);
-  const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
-  try {
-    const res = await fetch(url, { headers: NOMINATIM_HEADERS });
-    if (!res.ok) return c.json({ display_name: null });
-    const data = (await res.json()) as { display_name?: string };
-    return c.json({ display_name: data.display_name ?? null });
-  } catch {
-    return c.json({ display_name: null });
-  }
+  const lat = parseFloat(c.req.query("lat") ?? "");
+  const lng = parseFloat(c.req.query("lng") ?? "");
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return c.json({ error: "lat and lng required" }, 400);
+  const place = await placeAt({ lat, lng }).catch(() => null);
+  return c.json({ display_name: place?.display_name ?? null, name: place?.name ?? null });
 });
 
 // ── Image uploads (R2) ─────────────────────────────────────────────
@@ -318,6 +339,12 @@ const PoiInput = z.object({
   link: z.string().optional().nullable(),
 });
 
+/** Delete a photo that is one of ours. A link to someone else's is left alone. */
+async function dropUpload(url: string | null | undefined): Promise<void> {
+  if (!url?.startsWith("/api/uploads/")) return;
+  try { await deleteUpload(url.replace("/api/uploads/", "")); } catch { /* best-effort */ }
+}
+
 const POI_SELECT = `
   SELECT p.*,
     cat.name as category_name,
@@ -331,15 +358,23 @@ app.get("/api/pois", async (c) => {
   const categoryId = intParam(c.req.query("category_id"));
   const favorite = c.req.query("favorite");
   const visited = c.req.query("visited");
+  const search = c.req.query("search")?.trim();
   const where: string[] = [];
   const params: unknown[] = [];
+  if (search) { where.push("(p.name LIKE ? OR p.address LIKE ?)"); params.push(`%${search}%`, `%${search}%`); }
   if (categoryId) { where.push("p.category_id = ?"); params.push(categoryId); }
   if (favorite === "1" || favorite === "true") where.push("p.favorite = 1");
   if (visited === "1" || visited === "true") where.push("p.visited = 1");
   if (visited === "0" || visited === "false") where.push("p.visited = 0");
-  const sql = `${POI_SELECT}${where.length ? " WHERE " + where.join(" AND ") : ""} ORDER BY p.name`;
-  const rows = await query(sql, params);
-  return c.json({ pois: rows });
+  const filter = where.length ? ` WHERE ${where.join(" AND ")}` : "";
+  // The map needs every place, so a page is large; it is still bounded.
+  const limit = Math.min(intParam(c.req.query("limit")) || 500, 500);
+  const page = Math.max(intParam(c.req.query("page")) || 1, 1);
+  const [count, rows] = await Promise.all([
+    get<{ n: number }>(`SELECT COUNT(*) AS n FROM pois p${filter}`, params),
+    query(`${POI_SELECT}${filter} ORDER BY p.name, p.id LIMIT ? OFFSET ?`, [...params, limit, (page - 1) * limit]),
+  ]);
+  return c.json({ pois: rows, total: count?.n ?? 0, page, limit });
 });
 
 app.get("/api/pois/:id", async (c) => {
@@ -373,12 +408,22 @@ app.patch("/api/pois/:id", async (c) => {
   if (!id) return c.json({ error: "Invalid ID" }, 400);
   const parsed = await parseJson(c, PoiInput.partial());
   if (!parsed.ok) return c.json({ error: parsed.error }, 400);
-  const d = { ...parsed.data, visited: bool(parsed.data.visited), favorite: bool(parsed.data.favorite) };
+  const before = await get<{ image_url: string | null }>("SELECT image_url FROM pois WHERE id = ?", [id]);
+  if (!before) return c.json({ error: "Not found" }, 404);
+  const image = parsed.data.image_url;
+  const newPhoto = image !== undefined && image !== before.image_url;
+  const d = {
+    ...parsed.data,
+    visited: bool(parsed.data.visited),
+    favorite: bool(parsed.data.favorite),
+    // The credit belongs to the photo it came with.
+    ...(newPhoto ? { image_credit: null, image_source: null } : {}),
+  };
   const { sets, params } = buildUpdate(d);
   if (!sets.length) return c.json({ error: "No fields" }, 400);
   params.push(id);
-  const r = await run(`UPDATE pois SET ${sets.join(", ")} WHERE id = ?`, params);
-  if (!r.changes) return c.json({ error: "Not found" }, 404);
+  await run(`UPDATE pois SET ${sets.join(", ")} WHERE id = ?`, params);
+  if (newPhoto) await dropUpload(before.image_url);
   const row = await get(`${POI_SELECT} WHERE p.id = ?`, [id]);
   return c.json({ poi: row });
 });
@@ -389,230 +434,35 @@ app.delete("/api/pois/:id", async (c) => {
   const row = await get<{ image_url: string | null }>("SELECT image_url FROM pois WHERE id = ?", [id]);
   const r = await run("DELETE FROM pois WHERE id = ?", [id]);
   if (!r.changes) return c.json({ error: "Not found" }, 404);
-  // Drop the R2 blob if the photo was one of ours (external URLs are left alone).
-  if (row?.image_url?.startsWith("/api/uploads/")) {
-    try { await deleteUpload(row.image_url.replace("/api/uploads/", "")); } catch { /* best-effort */ }
+  await dropUpload(row?.image_url);
+  return c.json({ ok: true });
+});
+
+// A real photo of the place, from Wikimedia. The map shows a place with a photo
+// as a small print instead of a dot.
+app.post("/api/pois/:id/photo", async (c) => {
+  const id = intParam(c.req.param("id"));
+  if (!id) return c.json({ error: "Invalid ID" }, 400);
+  const poi = await get<{ name: string; lat: number; lng: number; image_url: string | null }>("SELECT * FROM pois WHERE id = ?", [id]);
+  if (!poi) return c.json({ error: "Not found" }, 404);
+  let photo;
+  try {
+    photo = await findPhoto(poi.name, poi);
+  } catch {
+    return c.json({ error: "The photo library can't be reached right now." }, 502);
   }
-  return c.json({ ok: true });
+  if (!photo) return c.json({ error: `No free photo of ${poi.name} was found. Upload one instead.` }, 404);
+  await run("UPDATE pois SET image_url = ?, image_credit = ?, image_source = ? WHERE id = ?", [
+    photo.image_url, photo.image_credit, photo.image_source, id,
+  ]);
+  await dropUpload(poi.image_url);
+  return c.json({ poi: await get(`${POI_SELECT} WHERE p.id = ?`, [id]) });
 });
 
-// ── Trips ──────────────────────────────────────────────────────────
+// ── Trips, days, stops, bookings, and the page they are shared on ──
 
-const TripInput = z.object({
-  title: z.string().min(1),
-  destination: z.string().optional().nullable(),
-  start_date: z.string().optional().nullable(),
-  end_date: z.string().optional().nullable(),
-  cover_url: z.string().optional().nullable(),
-  notes: z.string().optional().nullable(),
-  color: z.string().optional(),
-});
-
-app.get("/api/trips", async (c) => {
-  const rows = await query(
-    `SELECT t.*,
-       (SELECT COUNT(*) FROM trip_days d WHERE d.trip_id = t.id) as day_count,
-       (SELECT COUNT(*) FROM day_stops s
-          JOIN trip_days d ON d.id = s.day_id WHERE d.trip_id = t.id) as stop_count
-     FROM trips t ORDER BY t.start_date DESC, t.created_at DESC`,
-  );
-  return c.json({ trips: rows });
-});
-
-app.get("/api/trips/:id", async (c) => {
-  const id = intParam(c.req.param("id"));
-  if (!id) return c.json({ error: "Invalid ID" }, 400);
-  const trip = await get("SELECT * FROM trips WHERE id = ?", [id]);
-  if (!trip) return c.json({ error: "Not found" }, 404);
-
-  const days = await query<{ id: number }>(
-    "SELECT * FROM trip_days WHERE trip_id = ? ORDER BY day_index",
-    [id],
-  );
-  const stops = await query(
-    `SELECT s.*,
-       p.name as poi_name, p.lat as poi_lat, p.lng as poi_lng,
-       p.address as poi_address, p.visited as poi_visited, p.favorite as poi_favorite,
-       cat.name as category_name, cat.color as category_color, cat.icon as category_icon
-     FROM day_stops s
-     LEFT JOIN pois p ON p.id = s.poi_id
-     LEFT JOIN categories cat ON cat.id = p.category_id
-     WHERE s.day_id IN (SELECT id FROM trip_days WHERE trip_id = ?)
-     ORDER BY s.day_id, s.sort_order`,
-    [id],
-  ) as Array<Record<string, unknown> & { day_id: number }>;
-
-  const byDay = new Map<number, Array<Record<string, unknown>>>();
-  for (const s of stops) {
-    const arr = byDay.get(s.day_id) ?? [];
-    arr.push(s);
-    byDay.set(s.day_id, arr);
-  }
-  const daysWithStops = days.map((d) => ({ ...d, stops: byDay.get(d.id) ?? [] }));
-
-  return c.json({ trip: { ...trip, days: daysWithStops } });
-});
-
-app.post("/api/trips", async (c) => {
-  const parsed = await parseJson(c, TripInput);
-  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
-  const d = parsed.data;
-  const result = await run(
-    `INSERT INTO trips (title, destination, start_date, end_date, cover_url, notes, color)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [d.title, d.destination ?? null, d.start_date ?? null, d.end_date ?? null, d.cover_url ?? null, d.notes ?? null, d.color ?? "sky"],
-  );
-  const row = await get("SELECT * FROM trips WHERE id = ?", [result.lastInsertRowid]);
-  return c.json({ trip: row }, 201);
-});
-
-app.patch("/api/trips/:id", async (c) => {
-  const id = intParam(c.req.param("id"));
-  if (!id) return c.json({ error: "Invalid ID" }, 400);
-  const parsed = await parseJson(c, TripInput.partial());
-  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
-  const { sets, params } = buildUpdate(parsed.data);
-  if (!sets.length) return c.json({ error: "No fields" }, 400);
-  params.push(id);
-  const r = await run(`UPDATE trips SET ${sets.join(", ")} WHERE id = ?`, params);
-  if (!r.changes) return c.json({ error: "Not found" }, 404);
-  const row = await get("SELECT * FROM trips WHERE id = ?", [id]);
-  return c.json({ trip: row });
-});
-
-app.delete("/api/trips/:id", async (c) => {
-  const id = intParam(c.req.param("id"));
-  if (!id) return c.json({ error: "Invalid ID" }, 400);
-  const r = await run("DELETE FROM trips WHERE id = ?", [id]);
-  if (!r.changes) return c.json({ error: "Not found" }, 404);
-  return c.json({ ok: true });
-});
-
-// ── Trip days ──────────────────────────────────────────────────────
-
-const DayInput = z.object({
-  date: z.string().optional().nullable(),
-  title: z.string().optional().nullable(),
-  notes: z.string().optional().nullable(),
-});
-
-app.post("/api/trips/:id/days", async (c) => {
-  const tripId = intParam(c.req.param("id"));
-  if (!tripId) return c.json({ error: "Invalid ID" }, 400);
-  const trip = await get("SELECT id FROM trips WHERE id = ?", [tripId]);
-  if (!trip) return c.json({ error: "Trip not found" }, 404);
-  const parsed = await parseJson(c, DayInput);
-  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
-  const d = parsed.data;
-  const nextRow = await get<{ next: number }>(
-    "SELECT COALESCE(MAX(day_index), 0) + 1 as next FROM trip_days WHERE trip_id = ?",
-    [tripId],
-  );
-  const dayIndex = nextRow?.next ?? 1;
-  const result = await run(
-    "INSERT INTO trip_days (trip_id, day_index, date, title, notes) VALUES (?, ?, ?, ?, ?)",
-    [tripId, dayIndex, d.date ?? null, d.title ?? null, d.notes ?? null],
-  );
-  const row = await get("SELECT * FROM trip_days WHERE id = ?", [result.lastInsertRowid]);
-  return c.json({ day: row }, 201);
-});
-
-app.patch("/api/days/:id", async (c) => {
-  const id = intParam(c.req.param("id"));
-  if (!id) return c.json({ error: "Invalid ID" }, 400);
-  const parsed = await parseJson(c, DayInput.extend({ day_index: z.number().int().optional() }).partial());
-  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
-  const { sets, params } = buildUpdate(parsed.data);
-  if (!sets.length) return c.json({ error: "No fields" }, 400);
-  params.push(id);
-  const r = await run(`UPDATE trip_days SET ${sets.join(", ")} WHERE id = ?`, params);
-  if (!r.changes) return c.json({ error: "Not found" }, 404);
-  const row = await get("SELECT * FROM trip_days WHERE id = ?", [id]);
-  return c.json({ day: row });
-});
-
-app.delete("/api/days/:id", async (c) => {
-  const id = intParam(c.req.param("id"));
-  if (!id) return c.json({ error: "Invalid ID" }, 400);
-  const r = await run("DELETE FROM trip_days WHERE id = ?", [id]);
-  if (!r.changes) return c.json({ error: "Not found" }, 404);
-  return c.json({ ok: true });
-});
-
-// ── Day stops ──────────────────────────────────────────────────────
-
-const StopInput = z.object({
-  poi_id: z.number().int().nullable().optional(),
-  arrive_time: z.string().optional().nullable(),
-  duration_min: z.number().int().optional().nullable(),
-  note: z.string().optional().nullable(),
-});
-
-const STOP_SELECT = `
-  SELECT s.*,
-    p.name as poi_name, p.lat as poi_lat, p.lng as poi_lng,
-    p.address as poi_address, p.visited as poi_visited, p.favorite as poi_favorite,
-    cat.name as category_name, cat.color as category_color, cat.icon as category_icon
-  FROM day_stops s
-  LEFT JOIN pois p ON p.id = s.poi_id
-  LEFT JOIN categories cat ON cat.id = p.category_id
-`;
-
-app.post("/api/days/:id/stops", async (c) => {
-  const dayId = intParam(c.req.param("id"));
-  if (!dayId) return c.json({ error: "Invalid ID" }, 400);
-  const day = await get("SELECT id FROM trip_days WHERE id = ?", [dayId]);
-  if (!day) return c.json({ error: "Day not found" }, 404);
-  const parsed = await parseJson(c, StopInput);
-  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
-  const d = parsed.data;
-  const nextRow = await get<{ next: number }>(
-    "SELECT COALESCE(MAX(sort_order), -1) + 1 as next FROM day_stops WHERE day_id = ?",
-    [dayId],
-  );
-  const sortOrder = nextRow?.next ?? 0;
-  const result = await run(
-    "INSERT INTO day_stops (day_id, poi_id, sort_order, arrive_time, duration_min, note) VALUES (?, ?, ?, ?, ?, ?)",
-    [dayId, d.poi_id ?? null, sortOrder, d.arrive_time ?? null, d.duration_min ?? null, d.note ?? null],
-  );
-  const row = await get(`${STOP_SELECT} WHERE s.id = ?`, [result.lastInsertRowid]);
-  return c.json({ stop: row }, 201);
-});
-
-app.patch("/api/stops/:id", async (c) => {
-  const id = intParam(c.req.param("id"));
-  if (!id) return c.json({ error: "Invalid ID" }, 400);
-  const parsed = await parseJson(c, StopInput.extend({ sort_order: z.number().int().optional() }).partial());
-  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
-  const { sets, params } = buildUpdate(parsed.data);
-  if (!sets.length) return c.json({ error: "No fields" }, 400);
-  params.push(id);
-  const r = await run(`UPDATE day_stops SET ${sets.join(", ")} WHERE id = ?`, params);
-  if (!r.changes) return c.json({ error: "Not found" }, 404);
-  const row = await get(`${STOP_SELECT} WHERE s.id = ?`, [id]);
-  return c.json({ stop: row });
-});
-
-app.delete("/api/stops/:id", async (c) => {
-  const id = intParam(c.req.param("id"));
-  if (!id) return c.json({ error: "Invalid ID" }, 400);
-  const r = await run("DELETE FROM day_stops WHERE id = ?", [id]);
-  if (!r.changes) return c.json({ error: "Not found" }, 404);
-  return c.json({ ok: true });
-});
-
-app.post("/api/days/:id/reorder", async (c) => {
-  const dayId = intParam(c.req.param("id"));
-  if (!dayId) return c.json({ error: "Invalid ID" }, 400);
-  const parsed = await parseJson(c, z.object({ stop_ids: z.array(z.number().int()) }));
-  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
-  const ids = parsed.data.stop_ids;
-  for (let i = 0; i < ids.length; i++) {
-    await run("UPDATE day_stops SET sort_order = ? WHERE id = ? AND day_id = ?", [i, ids[i], dayId]);
-  }
-  const rows = await query(`${STOP_SELECT} WHERE s.day_id = ? ORDER BY s.sort_order`, [dayId]);
-  return c.json({ stops: rows });
-});
+registerTrips(app);
+registerShare(app);
 
 // ── Settings (key/value) ───────────────────────────────────────────
 

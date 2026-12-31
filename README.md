@@ -6,94 +6,106 @@
 
 Part of the [Clawnify v1 library](https://www.clawnify.com/v1/travel-itinerary-planner?utm_source=github&utm_medium=readme&utm_campaign=OpenTripPlanner): working internal apps you add to your workspace and adapt to your business.
 
-Open-source **trip planner & map place tracker** — a self-hosted alternative to Wanderlog, TripIt, and Roadtrippers. Save the places you want to visit on an interactive map, track what you've seen and loved, and build day-by-day itineraries that draw your route across the map.
+Open-source **trip planner**: a day-by-day itinerary beside a map, with the flights, stays and tickets in it. A self-hosted alternative to Wanderlog, TripIt and Roadtrippers, for your own trips or the ones you plan for other people.
 
 > Built on the [Clawnify](https://clawnify.com) template format. Deploy your own copy in minutes, customize freely, own the data.
 
-## Features
+## What it does
 
-### Map
-- Full-bleed interactive map with every saved place as a **category-colored marker**
-- **Right-click anywhere to add a place** — the spot's address is reverse-geocoded and pre-filled
-- Marker popups show category, price, visited / favorite status, and a link
-- Floating **filter panel**: multi-select categories, favorites-only, not-visited-yet
-- Free **OpenStreetMap** tiles by default; set `MAPTILER_KEY` for crisper MapTiler tiles
+### The plan and the map, side by side
+- Set the dates and the days appear. Move the start and every day moves with it
+- **Drag stops** within a day or to another one; the route on the map follows
+- Each stop has a time, a length and a note, edited where they stand
+- The distance from one stop to the next, and a warning when one starts before the last ends
+- One day at a time on the map, or the whole trip with a colour per day
+- Open a day's route in Google Maps
 
-### Places
-- A table of every point of interest — category, visited / favorite, price (right-aligned, tabular)
-- Rich place form: category, address with a **"Find" geocode button**, lat/lng, price + currency, 1–5 rating, notes, image, link
-- Footer aggregate: how many you've visited and favorited
+### Places that look like places
+- A place with a photo shows on the map as a **small print with a white border**, standing on its pin
+- Photos come from your own upload, or from Wikipedia and Wikimedia Commons with the photographer credited
+- Where prints would cover each other the map shows the ones that fit, and more as you zoom in
 
-### Trips & itineraries
-- Trip cards with cover, destination, date range, and day / stop counts
-- **Day-by-day itinerary** — each day is a card listing ordered stops (place, category, arrive time, duration)
-- Add stops from your saved places; **reorder** them with up / down controls
-- A **mini map** on each trip draws its stops connected by a route polyline in order
+### Bookings where they belong
+- Flights, trains, stays, cars, tickets and tables, each on the days it touches
+- Confirmation numbers one click from copied
+- What the trip costs so far, per currency
 
-### Categories
-- Manage categories with a name, a color from the design palette, and a lucide icon
-- Categories color markers and pills app-wide
+### A page for whoever is travelling
+- One read-only link that opens on a phone, without an account
+- Days, times, places and notes. Never confirmation numbers or prices
+- Off until you turn it on, and gone for good when you turn it off
+
+### Every place you saved
+- One search for sights, restaurants and addresses, on the map and in the plan
+- Filter the map by category, favorites, or what you have not visited yet
+- Right-click the map to add the spot under the pointer
 
 ## For agents
 
-This app is built to be driven by an agent over its JSON API — geocode an address, drop a place, then assemble trips, days, and ordered stops without ever touching a browser. See [`agent.md`](./agent.md) for the full API and a planning recipe.
+An agent can plan a whole trip through the app's API: look up the places, fill the days, find the photos, and file a booking from its confirmation email. [`agent.md`](./agent.md) is its guide.
 
 ## Stack
 
-- React 19 + Vite + TypeScript
-- Tailwind CSS v4 + shadcn/ui (Radix primitives)
-- **Leaflet + react-leaflet** for the map (OpenStreetMap / MapTiler tiles)
-- Hono on Cloudflare Workers (D1-native — same code locally and in production)
-- `lucide-react` for icons
-- pushState URL routing
+- React 19, Vite and TypeScript
+- Tailwind CSS v4 and shadcn/ui (Radix primitives)
+- Leaflet for the map, dnd-kit for dragging
+- Hono API with an OpenAPI description, SQLite, object storage for photos
+
+## Where the data comes from
+
+| What | Source | Sent to it |
+|------|--------|------------|
+| Map tiles | OpenStreetMap, or MapTiler with a key | The part of the map you look at |
+| Place search | [Photon](https://photon.komoot.io), on OpenStreetMap data | What you type in a place search |
+| Photos | Wikipedia and Wikimedia Commons | A place's name and coordinates |
+
+All three are free, shared services without a guarantee. For heavy use, point the app at your own: the calls are in `src/server/place-search.ts` and `src/server/photos.ts`.
 
 ## Develop
 
 ```bash
 pnpm install
-pnpm dev          # Vite at :5173, Wrangler at :8787 (D1 schema applied automatically)
+pnpm dev          # the app on :5173, its API on :8787
+pnpm test
 pnpm typecheck
 pnpm build
 ```
 
-The dev script applies `schema.sql` to the local D1 database, then runs Vite and Wrangler in parallel. On the first request into an empty database the app writes 4 categories, a sample "3 Days in Lisbon" trip and 5 Lisbon places (`src/server/seed.ts`), so it is usable on first boot.
+The first request into an empty database writes four categories, five Lisbon places with photos and a sample three-day trip (`src/server/seed.ts`), so it is usable on first boot.
 
 ## Configuration
 
 | Env var | Required | Purpose |
 |---------|----------|---------|
-| `MAPTILER_KEY` | optional | Switches the base map from OpenStreetMap raster tiles to MapTiler's `streets-v2`. Omit it and the app uses free OSM tiles. |
+| `MAPTILER_KEY` | optional | Draws the map with MapTiler's `streets-v2` tiles instead of OpenStreetMap's. |
 
 ## Deploy
 
-If you have the Clawnify CLI installed:
+With the Clawnify CLI:
 
 ```bash
 clawnify deploy
 ```
 
-Or wire it up to Cloudflare Workers + D1 directly using the bindings in `wrangler.toml` (binding `DB`, database name `open-trip-planner-db`).
-
 ## Project layout
 
 ```
-schema.sql          Tables (DDL only)
+schema.sql            Tables
+public/samples/       Photos for the sample trip, with their credits
 src/
+  shared/             Dates, distances, the day's timeline, which prints fit (with tests)
   server/
-    index.ts        Hono routes (config, geocode, categories, pois, trips, days, stops, settings, stats)
-    db.ts           D1 adapter (query / get / run)
-    seed.ts         Sample data written into an empty database
+    index.ts          Places, categories, settings, search
+    trips.ts          Trips, days, stops, bookings
+    share.ts          The read-only page
+    place-search.ts   Finding places
+    photos.ts         Finding photos
+    seed.ts           Sample data for an empty database
   client/
-    app.tsx         Shell + routing + agent-mode detection
     components/
-      map/          The hero map, marker icon, click-to-add
-      trips/        Trip list, trip detail, day cards, add-stop, mini map
-      places/       Places table
-      categories/   Category manager
-      settings/     Map defaults + preferences
-      ui/           Vendored shadcn primitives
-    hooks/          use-router, use-app-state
-    lib/            cn, color + pill helpers, lucide icon registry, date/money helpers
+      trips/          The trips, one trip, its bookings and its map
+      map/            The map page, pins and prints
+      places/  categories/  settings/  ui/
 ```
 
 <!-- clawnify:access:start -->
@@ -104,7 +116,7 @@ On [Clawnify](https://clawnify.com), sign-in, access and roles are run by the pl
 - **One sign-in for every app.** Your team signs in to Clawnify once. This app has no login page, password reset or user table of its own.
 - **Private by default.** Only your workspace's members and agents can open it. Every other request is refused before it reaches the app's code. Owners can require two-factor sign-in.
 - **People and roles.** Each request carries the verified person (`user(c)` from `@clawnify/app`), and `members(env)` (0.4.20 and later) lists the workspace with names, photos and roles. `hasRole(c, "admin")` keeps an action to admins on Team plans and above.
-- **Public only where declared.** As shipped, every path is private. To open one to anyone, such as a form or a webhook, list it under `api.public_routes` in `clawnify.json`.
+- **Public only where declared.** As shipped, `clawnify.json` opens these paths to anyone under `api.public_routes`: `/t/*` (GET). Everything else stays private.
 
 Running this app outside Clawnify? There is no sign-in in the code, so put your own in front of it. [How access works](https://docs.clawnify.com/concepts/apps/#who-can-open-your-app)
 <!-- clawnify:access:end -->

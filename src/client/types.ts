@@ -1,3 +1,5 @@
+import type { Cost } from "../shared/itinerary";
+
 // ── Core entities ──────────────────────────────────────────────────
 
 export interface Category {
@@ -25,6 +27,9 @@ export interface Poi {
   notes: string | null;
   image_url: string | null;
   link: string | null;
+  /** Author and licence of a photo found on Wikimedia, and the page it is from. */
+  image_credit: string | null;
+  image_source: string | null;
   created_at: string;
   // Joined
   category_name?: string | null;
@@ -45,8 +50,36 @@ export interface Trip {
   // Joined (list view)
   day_count?: number;
   stop_count?: number;
-  // Nested (detail view)
-  days?: TripDay[];
+  booking_count?: number;
+  route?: Array<[number, number]>;
+  photos?: string[];
+}
+
+/** One trip with everything on it. */
+export interface TripDetail extends Trip {
+  days: TripDay[];
+  bookings: Booking[];
+  costs: Cost[];
+  /** The read-only page's link, null while it is off. */
+  share_url: string | null;
+}
+
+export interface Booking {
+  id: number;
+  trip_id: number;
+  type: string;
+  title: string;
+  start_date: string | null;
+  start_time: string | null;
+  end_date: string | null;
+  end_time: string | null;
+  location: string | null;
+  end_location: string | null;
+  confirmation: string | null;
+  price: number | null;
+  currency: string | null;
+  link: string | null;
+  note: string | null;
 }
 
 export interface TripDay {
@@ -56,23 +89,28 @@ export interface TripDay {
   date: string | null;
   title: string | null;
   notes: string | null;
-  // Nested (detail view)
-  stops?: DayStop[];
+  stops: DayStop[];
 }
 
 export interface DayStop {
   id: number;
   day_id: number;
   poi_id: number | null;
+  /** What happens there, for a stop that is no saved place. */
+  title: string | null;
   sort_order: number;
   arrive_time: string | null;
   duration_min: number | null;
   note: string | null;
   // Joined
-  poi_name?: string | null;
-  poi_lat?: number | null;
-  poi_lng?: number | null;
+  poi_name: string | null;
+  poi_lat: number | null;
+  poi_lng: number | null;
   poi_address?: string | null;
+  poi_link?: string | null;
+  poi_image_url?: string | null;
+  poi_price?: number | null;
+  poi_currency?: string | null;
   poi_visited?: number | null;
   poi_favorite?: number | null;
   category_name?: string | null;
@@ -88,10 +126,15 @@ export interface MapConfig {
   defaultZoom: number;
 }
 
-export interface GeocodeResult {
+/** A place found by name, not saved yet. */
+export interface FoundPlace {
+  name: string;
+  address: string;
   display_name: string;
   lat: number;
   lng: number;
+  /** The category icon that suits it, when one clearly does. */
+  icon: string | null;
 }
 
 export interface Stats {
@@ -133,8 +176,11 @@ export type NewTrip = {
 
 export type NewDay = { date?: string | null; title?: string | null; notes?: string | null };
 
+export type NewBooking = Partial<Omit<Booking, "id" | "trip_id">>;
+
 export type NewStop = {
   poi_id?: number | null;
+  title?: string | null;
   arrive_time?: string | null;
   duration_min?: number | null;
   note?: string | null;

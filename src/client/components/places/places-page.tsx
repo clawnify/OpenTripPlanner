@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Plus, Star, Check, MapPin, Pencil } from "lucide-react";
+import { Plus, Star, Check, ImagePlus, MapPin } from "lucide-react";
+import { useHostChanges } from "@clawnify/app/client";
 import { useApp } from "@/context";
 import { formatMoney } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,23 @@ export function PlacesPage() {
   const { pois } = app;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Poi | undefined>(undefined);
+
+  const [looking, setLooking] = useState<string | null>(null);
+  const { refreshPois } = app;
+  useHostChanges(() => void refreshPois().catch(() => {}));
+
+  const bare = pois.filter((p) => !p.image_url);
+
+  /** One place after another: the photo library asks not to be hurried. */
+  async function findPhotos() {
+    let found = 0;
+    for (const [i, p] of bare.entries()) {
+      setLooking(`Looking for photos, ${i + 1} of ${bare.length}`);
+      await app.findPhoto(p.id).then(() => { found++; }, () => {});
+    }
+    setLooking(found ? `Found ${found} photo${found === 1 ? "" : "s"}` : "No photos found. Upload your own from a place.");
+    setTimeout(() => setLooking(null), 5000);
+  }
 
   const visitedCount = pois.filter((p) => p.visited).length;
   const favoriteCount = pois.filter((p) => p.favorite).length;
@@ -34,17 +52,24 @@ export function PlacesPage() {
             {pois.length} place{pois.length === 1 ? "" : "s"} · {visitedCount} visited · {favoriteCount} favorite{favoriteCount === 1 ? "" : "s"}
           </span>
         </div>
-        <Button onClick={openNew} aria-label="Add place">
-          <Plus /> Add place
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          {looking ? (
+            <span role="status" className="text-[0.8125rem] text-muted-foreground">{looking}</span>
+          ) : bare.length > 0 && (
+            <Button variant="outline" onClick={() => void findPhotos()} aria-label="Find photos for the places without one">
+              <ImagePlus /> <span className="max-sm:sr-only">Find photos</span>
+            </Button>
+          )}
+          <Button onClick={openNew}><Plus /> Add place</Button>
+        </div>
       </header>
 
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto bg-background">
         {pois.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 px-6 py-24 text-center">
             <MapPin className="h-8 w-8 text-muted-foreground" />
             <p className="text-[0.9375rem] font-semibold">No places yet</p>
-            <p className="max-w-xs text-sm text-muted-foreground">Save the spots you want to visit — they'll appear here and on the map.</p>
+            <p className="max-w-xs text-sm text-muted-foreground">Save the spots you want to visit. They appear here and on the map.</p>
             <Button variant="outline" className="mt-1" onClick={openNew} aria-label="Add place">
               <Plus /> Add place
             </Button>
@@ -68,8 +93,17 @@ export function PlacesPage() {
                   onClick={() => openEdit(p)}
                 >
                   <td className="py-1.5 pl-4 pr-3">
-                    <div className="font-medium text-foreground">{p.name}</div>
-                    {p.address && <div className="truncate text-muted-foreground">{p.address}</div>}
+                    <div className="flex items-center gap-3">
+                      {p.image_url ? (
+                        <img src={p.image_url} alt="" loading="lazy" className="size-9 shrink-0 rounded-sm object-cover" />
+                      ) : (
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-secondary text-faint"><MapPin className="size-4" /></span>
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-medium text-foreground">{p.name}</div>
+                        {p.address && <div className="truncate text-muted-foreground">{p.address}</div>}
+                      </div>
+                    </div>
                   </td>
                   <td className="px-3 py-1.5">
                     <CategoryChip name={p.category_name} color={p.category_color} icon={p.category_icon} />

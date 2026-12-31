@@ -72,6 +72,10 @@ export function categoryFamily(color: string | null | undefined): string {
  *  and it maps straight back to the same family. */
 export const CATEGORY_SWATCHES = ["#4977EC", "#9952ED", "#CD34B0", "#DE355D", "#C0632A", "#9D7B2A", "#768B2C", "#329562", "#32918E", "#2F8BB0"];
 
+/** A day's colour on the map and in the plan: neighbours in the trip are far apart in hue. */
+const DAY_FAMILIES = ["9", "4", "7", "1", "5", "3", "8", "2", "6", "0"];
+export const dayFamily = (index: number): string => DAY_FAMILIES[index % DAY_FAMILIES.length];
+
 /** Format an ISO date 'YYYY-MM-DD' (or datetime) to a short label. */
 export function formatDate(iso: string | null | undefined, opts?: Intl.DateTimeFormatOptions): string {
   if (!iso) return "";
@@ -85,13 +89,19 @@ export function formatDateRange(start: string | null | undefined, end: string | 
   if (!start && !end) return "";
   if (start && !end) return formatDate(start);
   if (!start && end) return formatDate(end);
+  if (start === end) return formatDate(start);
   return `${formatDate(start, { month: "short", day: "numeric" })} – ${formatDate(end)}`;
 }
 
 /** Format a number as currency. Uses USD by default. */
 export function formatMoney(n: number | null | undefined, currency = "USD"): string {
   if (n === null || n === undefined || Number.isNaN(n)) return "—";
-  return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(n);
+  const digits = Number.isInteger(n) ? 0 : 2;
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+  } catch {
+    return `${n} ${currency}`; // a currency typed by hand that is no real code
+  }
 }
 
 /** "1h 30m" from a minute count. */
