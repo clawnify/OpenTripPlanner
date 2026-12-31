@@ -170,6 +170,7 @@
   --selected: rgba(0, 0, 0, 0.04);
   --on-solid: oklch(1 0 0);                     /* a mark on a solid fill: the visited check */
   --print-paper: oklch(0.995 0.002 85);         /* a printed photo's border: paper, in light and dark */
+  --map-focus: oklch(0.32 0.06 262);            /* the focus ring on the map, which is light in the dark too */
   --print-shadow: 0 0 0 0.5px rgba(28, 40, 64, 0.12), 0 1px 2px rgba(28, 40, 64, 0.16), 0 5px 10px -3px rgba(28, 40, 64, 0.32);
 }
 
@@ -384,9 +385,9 @@ aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted-foregr
 .leaflet-container:focus,
 .leaflet-container a:focus,
 .leaflet-marker-icon:focus { outline: none; }
-.leaflet-marker-icon:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 9999px; }
+.leaflet-marker-icon:focus-visible { z-index: 9999 !important; outline: 2px solid var(--map-focus); outline-offset: 3px; border-radius: 9999px; }
 .leaflet-marker-icon:has(.print):focus-visible { outline: none; }
-.leaflet-marker-icon:focus-visible .print { outline: 2px solid var(--ring); outline-offset: 2px; }
+.leaflet-marker-icon:focus-visible .print { outline: 2px solid var(--map-focus); outline-offset: 2px; }
 /* …but keep popup text selectable. */
 .leaflet-popup-content,
 .leaflet-popup-content * {
@@ -474,7 +475,7 @@ aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted-foregr
   color: var(--on-solid);
 }
 .place-check svg { width: 8px; height: 8px; }
-.place-pin.is-active .place-dot { background: var(--pin); color: var(--on-solid); }
+.leaflet-marker-icon.is-active .place-dot { background: var(--pin); color: var(--on-solid); }
 
 /* A printed photo: white paper with a wide bottom edge, leaning a little. Paper
    is white in the dark too. PRINT in src/shared/prints.ts has the same size. */
@@ -513,6 +514,9 @@ aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted-foregr
 }
 /* In the paper's wide bottom edge, clear of the picture. */
 .print .place-check { right: 3px; bottom: 0; }
+/* Only the paper takes the pointer: the box under the tip may hold another place. */
+.leaflet-marker-icon.leaflet-interactive:has(.print) { pointer-events: none; }
+.leaflet-marker-icon .print, .print-tip { pointer-events: auto; }
 /* No room for the whole print: a small one, centred on the spot like a round pin. */
 .place-pin .print-small {
   left: -3px;
@@ -525,5 +529,5 @@ aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--muted-foregr
 .print-small .place-check { right: -4px; bottom: -4px; }
 .leaflet-marker-icon:hover { z-index: 9999 !important; }
 .leaflet-marker-icon:hover .print,
-.place-pin.is-active .print { transform: rotate(0deg) scale(1.35); }
+.leaflet-marker-icon.is-active .print { transform: rotate(0deg) scale(1.35); }
 @media (prefers-reduced-motion: reduce) { .place-pin .print { transition: none; } }

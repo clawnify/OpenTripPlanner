@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Marker, Popup, Tooltip, useMap, useMapEvents } from "react-leaflet";
-import type { LeafletEvent } from "leaflet";
+import type { LeafletEvent, Marker as LeafletMarker } from "leaflet";
 import { fitPrints } from "../../../shared/prints";
 import { placeIcon } from "./marker";
 
@@ -36,12 +36,13 @@ export function PlaceMarkers({
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
   // A photo that will not load leaves its place a round pin, not a blank card.
   const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
-  const onBroken = useCallback((url: string) => setBroken((prev) => new Set(prev).add(url)), []);
+  const onBroken = useCallback((url: string) => setBroken((prev) => (prev.has(url) ? prev : new Set(prev).add(url))), []);
 
   const printed = useMemo(() => {
     const spot = (p: MapPlace) => ({ id: p.id, ...map.project([p.lat, p.lng], zoom) }) as { id: number; x: number; y: number };
-    const photos = places.filter((p) => p.photo && !broken.has(p.photo)).sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0));
-    return fitPrints(photos.map(spot), places.map(spot));
+    const hasPhoto = (p: MapPlace) => !!p.photo && !broken.has(p.photo);
+    const photos = places.filter(hasPhoto).sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0));
+    return fitPrints(photos.map(spot), places.map((p) => ({ ...spot(p), round: !hasPhoto(p) })));
   }, [map, places, zoom, broken]);
 
   return places.map((p) => (
@@ -71,16 +72,26 @@ function PlaceMarker({
 }) {
   const { id, family, text, visited, photo } = place;
   const url = photo || null;
-  // The row under the pointer shows its photo in full even where the map had no room.
-  const small = slide === undefined && !active;
+  // The row under the pointer shows its photo in full even where the map had no
+  // room. A small photo under the pointer itself stays: it would move away.
+  const [hovered, setHovered] = useState(false);
+  const small = slide === undefined && (!active || hovered);
   const icon = useMemo(
-    () => placeIcon({ family, text, visited, active, photo: url ? { id, url, slide: slide ?? 0, small, onBroken: () => onBroken(url) } : null }),
-    [id, family, text, visited, active, url, slide, small, onBroken],
+    () => placeIcon({ family, text, visited, photo: url ? { id, url, slide: slide ?? 0, small, onBroken: () => onBroken(url) } : null }),
+    [id, family, text, visited, url, slide, small, onBroken],
   );
+  // Set on the marker, not drawn into the icon: a new icon under the pointer
+  // would lose the event that says the pointer left. Leaflet names only images.
+  const marker = useRef<LeafletMarker>(null);
+  useEffect(() => {
+    const el = marker.current?.getElement();
+    el?.classList.toggle("is-active", active);
+    el?.setAttribute("aria-label", place.name);
+  }, [active, icon, place.name]);
   const handlers = useMemo(
     () => ({
-      mouseover: () => onHover?.(id),
-      mouseout: () => onHover?.(null),
+      mouseover: () => { setHovered(true); onHover?.(id); },
+      mouseout: () => { setHovered(false); onHover?.(null); },
       // Its name is in the popup too.
       popupopen: (e: LeafletEvent) => e.target.closeTooltip(),
     }),
@@ -90,12 +101,11 @@ function PlaceMarker({
     <Marker
       position={[place.lat, place.lng]}
       icon={icon}
-      alt={place.name}
-      title=""
+      ref={marker}
       zIndexOffset={active ? 5000 : !url ? 0 : small ? 500 : 1000}
       eventHandlers={handlers}
     >
-      <Tooltip direction="right" className="place-tip">{place.name}</Tooltip>
+      <Tooltip direction="auto" className="place-tip">{place.name}</Tooltip>
       {children}
     </Marker>
   );

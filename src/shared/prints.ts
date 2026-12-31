@@ -6,7 +6,12 @@ export interface PrintSpot {
   /** Where the place is, in pixels. */
   x: number;
   y: number;
+  /** Drawn as a round pin: a photo stands clear of all of it, not only its middle. */
+  round?: boolean;
 }
+
+/** Half a round pin, less the little a photo may touch. */
+const ROUND = 11;
 
 /** A print stands straight above its spot, or slides to one side to make room. Its tip stays on the spot. */
 const SLIDES = [0, -24, 24];
@@ -26,7 +31,10 @@ export function fitPrints(spots: ReadonlyArray<PrintSpot>, pins: ReadonlyArray<P
       const x = s.x + dx;
       if (laid.some((o) => Math.abs(o.x - x) < width * 0.8 && Math.abs(o.y - s.y) < height * 0.8)) return false;
       // A place inside the photo's own area would be hidden under it.
-      return !pins.some((p) => p.id !== s.id && Math.abs(p.x - x) < width / 2 && p.y < s.y - lift && p.y > s.y - lift - height);
+      return !pins.some((p) => {
+        const r = p.round ? ROUND : 0;
+        return p.id !== s.id && Math.abs(p.x - x) < width / 2 + r && p.y - r < s.y - lift && p.y + r > s.y - lift - height;
+      });
     });
     if (slide === undefined) continue;
     shown.set(s.id, slide);

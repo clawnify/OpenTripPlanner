@@ -9,8 +9,6 @@ export interface PinOptions {
   visited?: boolean;
   /** The printed photo that is the pin, in place of the round one. */
   photo?: { id: number; url: string; slide: number; small: boolean; onBroken: () => void } | null;
-  /** The row it belongs to is under the pointer. */
-  active?: boolean;
 }
 
 const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
@@ -27,8 +25,8 @@ const el = (tag: string, className: string) => {
  * Where photos crowd each other it is a small one, centred on the spot. Without
  * a photo, a small round pin in the place's colour.
  */
-export function placeIcon({ family, text, visited, photo, active }: PinOptions): L.DivIcon {
-  const root = el("div", `place-pin${active ? " is-active" : ""}`);
+export function placeIcon({ family, text, visited, photo }: PinOptions): L.DivIcon {
+  const root = el("div", "place-pin");
   const check = visited ? el("span", "place-check") : null;
   if (check) check.innerHTML = CHECK;
 
@@ -60,7 +58,7 @@ export function placeIcon({ family, text, visited, photo, active }: PinOptions):
     html: root,
     iconSize: [26, 26],
     iconAnchor: [13, 13],
-    popupAnchor: [0, photo && !photo.small ? -(PRINT.height + PRINT.lift) : -12],
+    popupAnchor: [0, !photo ? -12 : photo.small ? -16 : -(PRINT.height + PRINT.lift)],
     tooltipAnchor: [14, 0],
   });
 }

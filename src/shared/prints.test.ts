@@ -23,6 +23,12 @@ test("a photo that would hide another place's pin slides off it", () => {
   assert.deepEqual(fit([at(1, 100, 100)], [at(1, 100, 100), at(9, 80, pin.y)]), [[1, 24]]);
 });
 
+test("a photo stands clear of the whole of a round pin", () => {
+  const beside = { ...at(9, 60, 96), round: true };
+  assert.deepEqual(fit([at(1, 100, 100)], [at(1, 100, 100), at(9, 60, 96)]), [[1, 0]]);
+  assert.deepEqual(fit([at(1, 100, 100)], [at(1, 100, 100), beside]), [[1, 24]]);
+});
+
 test("nothing to show", () => {
   assert.deepEqual(fit([]), []);
 });
