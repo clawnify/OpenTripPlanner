@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { MapPin, Plus } from "lucide-react";
-import { api } from "@/api";
+import { findPlaces } from "@/lib/find-places";
 import { categoryIcon } from "@/lib/icons";
 import { categoryFamily, cn } from "@/lib/utils";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -29,21 +29,21 @@ export function PlaceSearch({
   const [q, setQ] = useState("");
   const [search, setSearch] = useState<Search | null>(null);
   const text = q.trim();
-  const at = near ? `&lat=${near.lat}&lng=${near.lng}` : "";
+  const lat = near?.lat, lng = near?.lng;
 
   useEffect(() => {
     if (text.length < 3) return;
     let stale = false;
     const timer = setTimeout(async () => {
       try {
-        const res = await api<{ results: FoundPlace[] }>("GET", `/api/geocode?q=${encodeURIComponent(text)}${at}`);
-        if (!stale) setSearch({ q: text, found: res.results, problem: null });
+        const found = await findPlaces(text, lat !== undefined && lng !== undefined ? { lat, lng } : null);
+        if (!stale) setSearch({ q: text, found, problem: null });
       } catch (err) {
         if (!stale) setSearch({ q: text, found: [], problem: (err as Error).message });
       }
     }, PAUSE_MS);
     return () => { stale = true; clearTimeout(timer); };
-  }, [text, at]);
+  }, [text, lat, lng]);
 
   const mine = useMemo(() => {
     const words = text.toLowerCase().split(/\s+/).filter(Boolean);
