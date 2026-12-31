@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { point } from "leaflet";
 import { MapContainer, useMap, useMapEvents, ZoomControl } from "react-leaflet";
 import { useHostChanges } from "@clawnify/app/client";
 import { Check, ExternalLink, MapPinned, Plus, Star } from "lucide-react";
@@ -29,19 +30,23 @@ function RightClickToAdd({ onPick }: { onPick: (draft: PoiDraft) => void }) {
   return null;
 }
 
+/** Fly to a place that was just added. */
 function GoTo({ place }: { place: Poi | null }) {
   const map = useMap();
-  const [gone, setGone] = useState<number | null>(null);
-  if (place && place.id !== gone) {
-    setGone(place.id);
-    queueMicrotask(() => map.flyTo([place.lat, place.lng], Math.max(map.getZoom(), 15), { duration: 0.8 }));
-  }
+  const latest = useRef(place);
+  latest.current = place;
+  const id = place?.id;
+  useEffect(() => {
+    if (id === undefined || !latest.current) return;
+    map.flyTo([latest.current.lat, latest.current.lng], Math.max(map.getZoom(), 15), { duration: 0.8 });
+  }, [map, id]);
   return null;
 }
 
 /**
  * Never a map without the places it counts: when a filter leaves some out of
- * view, or none is in view to begin with, it moves to show them all.
+ * view, it moves to show them all. It opens on the area set in Settings, and
+ * leaves it only for places just outside, or when none is in view.
  */
 function ShowPlaces({ places, filter }: { places: MapPlace[]; filter: string }) {
   const map = useMap();
@@ -51,8 +56,11 @@ function ShowPlaces({ places, filter }: { places: MapPlace[]; filter: string }) 
   useEffect(() => {
     const points = latest.current.map((p) => [p.lat, p.lng] as [number, number]);
     if (!points.length) return;
-    const seen = points.filter((p) => map.getBounds().contains(p)).length;
-    if (filter ? seen < points.length : seen === 0) {
+    const view = map.getBounds().pad(-0.1);
+    const seen = points.filter((p) => view.contains(p)).length;
+    if (seen === points.length) return;
+    const near = map.getBoundsZoom(points, false, point(96, 172)) >= map.getZoom() - 2;
+    if (filter || near || seen === 0) {
       map.fitBounds(points, { paddingTopLeft: [48, 132], paddingBottomRight: [48, 40], maxZoom: Math.max(map.getZoom(), 13) });
     }
   }, [map, any, filter]);
@@ -141,8 +149,8 @@ export function MapPage() {
             <ZoomControl position="bottomright" />
             <KeepSize />
             <RightClickToAdd onPick={(d) => openDialog(undefined, d)} />
-            <GoTo place={added} />
             <ShowPlaces places={places} filter={[...cats, onlyFavorite && "favorite", onlyUnvisited && "new"].filter(Boolean).join()} />
+            <GoTo place={added} />
             <PlaceMarkers
               places={places}
               popup={(id) => {
@@ -207,7 +215,7 @@ function PoiPopup({ poi, currency, onEdit }: { poi: Poi; currency: string; onEdi
     <div className="text-foreground">
       {poi.image_url && <img src={poi.image_url} alt="" className="h-36 w-full rounded-t-md object-cover" />}
       <div className="space-y-2 p-3">
-        <div className="flex items-start justify-between gap-2 pr-4">
+        <div className={cn("flex items-start justify-between gap-2", !poi.image_url && "pr-7")}>
           <div className="text-sm font-semibold">{poi.name}</div>
           <div className="flex shrink-0 items-center gap-1">
             {!!poi.favorite && <Star aria-label="Favorite" className="size-3.5 fill-warning-solid text-warning-solid" />}

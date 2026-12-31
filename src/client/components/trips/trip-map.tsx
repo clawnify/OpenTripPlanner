@@ -78,15 +78,14 @@ export function TripMap({
       {days.length > CHIPS && (
         <div className="absolute left-3 top-3 z-[1000] rounded-sm bg-popover shadow-float">
           <Select value={String(focusDay ?? "all")} onValueChange={(v) => onFocusDay(v === "all" ? null : Number(v))}>
-            <SelectTrigger aria-label="Show on the map" className="tabular h-8 w-auto max-w-64 gap-2 border-0 bg-transparent shadow-none"><SelectValue /></SelectTrigger>
-            <SelectContent>
+            <SelectTrigger aria-label="Show on the map" className="tabular h-8 w-auto max-w-64 gap-2 border-0 text-left bg-transparent shadow-none"><SelectValue /></SelectTrigger>
+            <SelectContent className="max-w-[min(20rem,calc(100vw-1.5rem))]">
               <SelectItem value="all">All days</SelectItem>
               {days.map((d, i) => (
-                <SelectItem key={d.id} value={String(d.id)}>
-                  <span className="inline-flex items-center gap-2">
-                    <span aria-hidden className={cn("size-2 shrink-0 rounded-full", `bg-cat-${dayFamily(i)}-solid`)} />
-                    Day {d.day_index}{d.title ? `, ${d.title}` : ""}
-                  </span>
+                // Plain inline text, so a long name is cut with "…" here and in the closed field.
+                <SelectItem key={d.id} value={String(d.id)} className="[&>span]:min-w-0 [&>span]:truncate">
+                  <span aria-hidden className={cn("mr-2 inline-block size-2 rounded-full align-middle", `bg-cat-${dayFamily(i)}-solid`)} />
+                  Day {d.day_index}{d.title ? `, ${d.title}` : ""}
                 </SelectItem>
               ))}
             </SelectContent>

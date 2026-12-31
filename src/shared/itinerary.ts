@@ -28,12 +28,10 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((utc(b) - utc(a)) / DAY_MS);
 }
 
-/** Every day follows the one before it. Undated days count as following. */
+/** Every day follows the one before it. An undated day counts as the date that would fit there. */
 export function isConsecutive(dates: ReadonlyArray<string | null>): boolean {
-  return dates.every((d, i) => {
-    const prev = dates[i - 1];
-    return i === 0 || !d || !prev || daysBetween(prev, d) === 1;
-  });
+  const first = dates.findIndex((d) => d);
+  return dates.every((d, i) => !d || daysBetween(dates[first]!, d) === i - first);
 }
 
 /**
@@ -107,7 +105,7 @@ export type TimelineEntry<S, B> =
       n: number;
       /** Straight-line km from the stop before it that is on the map. */
       legKm: number | null;
-      /** It starts before the stop above it is over. */
+      /** It starts before a stop above it is over. */
       clash: boolean;
     }
   | { kind: "booking"; booking: B; moment: "start" | "end"; time: string | null };
@@ -145,7 +143,7 @@ export function buildTimeline<S extends TimelineStop, B extends TimelineBooking>
       clash: at !== null && freeAt !== null && at < freeAt,
     });
     if (here) last = here;
-    if (at !== null) freeAt = at + (stop.duration_min ?? 0);
+    if (at !== null) freeAt = Math.max(freeAt ?? 0, at + (stop.duration_min ?? 0));
   });
 
   if (!date) return out;

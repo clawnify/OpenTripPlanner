@@ -18,7 +18,7 @@ INSERT INTO pois (id,name,category_id,lat,lng,address,price,currency,visited,fav
 
 INSERT INTO trips (id,title,destination,start_date,end_date,notes,color,created_at) VALUES
 (1,'Long weekend in Lisbon','Lisbon, Portugal',date('now','+14 days'),date('now','+16 days'),'Slow mornings, one big sight a day, dinner by the water.','amber',datetime('now','-9 days')),
-(2,'Coast road trip','Atlantic coast',NULL,NULL,'Collect places first, pick dates later.','sky',datetime('now','-3 days')),
+(2,'Coast road trip','Cascais, Portugal',NULL,NULL,'Collect places first, pick dates later.','sky',datetime('now','-3 days')),
 (3,'Porto with the team','Porto, Portugal',date('now','-40 days'),date('now','-39 days'),NULL,'teal',datetime('now','-60 days'));
 
 INSERT INTO trip_days (id,trip_id,day_index,date,title) VALUES

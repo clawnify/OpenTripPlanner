@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useHostChanges } from "@clawnify/app/client";
 import { Plus, Route as RouteIcon } from "lucide-react";
 import { useApp } from "@/context";
@@ -19,6 +19,8 @@ export function TripsList({ navigate }: { navigate: (to: string) => void }) {
   const { trips, tripTotal, settings, refreshTrips, loadMoreTrips, setError } = useApp();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [page, setPage] = useState(1);
+  // A card adds up its trip, which may have been edited since the list was read.
+  useEffect(() => { void refreshTrips().catch(() => {}); }, [refreshTrips]);
   useHostChanges(() => { setPage(1); void refreshTrips().catch(() => {}); });
 
   const groups = useMemo(() => {

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { CalendarDays, ImagePlus, MoreHorizontal, Trash2 } from "lucide-react";
 import { useApp } from "@/context";
 import { uploadImage } from "@/api";
@@ -36,11 +36,11 @@ export function TripCard({
         </div>
         <InlineEdit multiline label="Notes" placeholder="Set notes" value={trip.notes} onSave={(notes) => void onSave({ notes })} className="text-sm" />
       </div>
-      <dl className="grid grid-cols-2 border-t border-rule sm:grid-cols-[repeat(3,minmax(6.25rem,1fr))_auto]">
+      <dl className="grid grid-cols-2 border-t border-rule sm:grid-cols-[repeat(3,minmax(5.5rem,1fr))_minmax(0,auto)]">
         <Metric label={trip.days.length === 1 ? "Day" : "Days"} value={trip.days.length} />
         <Metric label={stops === 1 ? "Stop" : "Stops"} value={stops} />
         <Metric label={trip.bookings.length === 1 ? "Booking" : "Bookings"} value={trip.bookings.length} />
-        <Metric label="Cost so far" value={cost.length ? cost.map((c, i) => <span key={c} className="whitespace-nowrap">{i > 0 && "+ "}{c} </span>) : "–"} />
+        <Metric label="Cost so far" value={cost.length ? cost.map((c, i) => <Fragment key={c}>{i > 0 && " + "}<span className="whitespace-nowrap">{c}</span></Fragment>) : "–"} />
       </dl>
     </Card>
   );

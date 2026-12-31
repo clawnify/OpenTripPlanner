@@ -2,7 +2,7 @@ import { type Context } from "hono";
 import { z } from "zod";
 import { createApp } from "@clawnify/app";
 import { query, get, run } from "./db";
-import { initUploads, putUpload, getUpload, deleteUpload } from "./uploads";
+import { dropUpload, getUpload, initUploads, putUpload } from "./uploads";
 import { findPlaces, placeAt } from "./place-search";
 import { findPhoto } from "./photos";
 import { registerShare } from "./share";
@@ -339,12 +339,6 @@ const PoiInput = z.object({
   link: z.string().optional().nullable(),
 });
 
-/** Delete a photo that is one of ours. A link to someone else's is left alone. */
-async function dropUpload(url: string | null | undefined): Promise<void> {
-  if (!url?.startsWith("/api/uploads/")) return;
-  try { await deleteUpload(url.replace("/api/uploads/", "")); } catch { /* best-effort */ }
-}
-
 const POI_SELECT = `
   SELECT p.*,
     cat.name as category_name,
@@ -368,7 +362,7 @@ app.get("/api/pois", async (c) => {
   if (visited === "0" || visited === "false") where.push("p.visited = 0");
   const filter = where.length ? ` WHERE ${where.join(" AND ")}` : "";
   // The map needs every place, so a page is large; it is still bounded.
-  const limit = Math.min(intParam(c.req.query("limit")) || 500, 500);
+  const limit = Math.min(Math.max(intParam(c.req.query("limit")) || 500, 1), 500);
   const page = Math.max(intParam(c.req.query("page")) || 1, 1);
   const [count, rows] = await Promise.all([
     get<{ n: number }>(`SELECT COUNT(*) AS n FROM pois p${filter}`, params),
@@ -476,6 +470,10 @@ app.patch("/api/settings", async (c) => {
   try { body = await c.req.json(); } catch { return c.json({ error: "Invalid JSON" }, 400); }
   if (!body || typeof body !== "object") return c.json({ error: "Body must be an object" }, 400);
   const entries = Object.entries(body as Record<string, unknown>).filter(([, v]) => v !== undefined && v !== null);
+  // Bookings take this code when they have none, and only accept a real one.
+  if (entries.some(([k, v]) => k === "currency" && !/^[A-Z]{3}$/.test(String(v)))) {
+    return c.json({ error: "Use a three-letter currency code, such as EUR." }, 400);
+  }
   for (const [key, value] of entries) {
     await run(
       `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, datetime('now'))

@@ -181,7 +181,7 @@ function StopRow({
       ref={setNodeRef}
       onMouseEnter={() => onHover(stop.id)}
       onMouseLeave={() => onHover(null)}
-      className={cn("reveal-row relative flex gap-2 py-2 pl-1 pr-5 transition-colors", "max-sm:pl-5", active && "bg-secondary/50", isDragging && "opacity-40")}
+      className={cn("reveal-row relative flex gap-2 py-2 pl-1 pr-5 transition-colors", "max-sm:flex-wrap max-sm:gap-1.5 max-sm:pl-5", active && "bg-secondary/50", isDragging && "opacity-40")}
     >
       <button
         type="button"
@@ -192,12 +192,13 @@ function StopRow({
       >
         <GripVertical className="size-4" />
       </button>
-      <div className="mt-0.5 w-12 shrink-0 has-[input]:w-28 max-sm:has-[input]:w-32">
+      {/* On a phone the open field takes a line of its own, so the text beside it keeps its width. */}
+      <div className="mt-0.5 w-12 shrink-0 has-[input]:w-28 max-sm:w-10 max-sm:has-[input]:w-full">
         <InlineEdit
           type="time" label={`Time at ${name}`} placeholder="Time" value={stop.arrive_time}
           onSave={(arrive_time) => actions.updateStop(stop.id, { arrive_time })}
           className={cn("tabular h-6 text-sm", clash && "text-warning")}
-          inputClassName="mx-0 w-full"
+          inputClassName="mx-0 w-full max-sm:w-36"
         />
       </div>
       <span
@@ -206,7 +207,7 @@ function StopRow({
       >
         {n}
       </span>
-      <div className="min-w-0 flex-1 pl-1">
+      <div className="min-w-0 flex-1 pl-1 max-sm:pl-0">
         <div className="flex min-h-7 flex-wrap items-center gap-x-2">
           {stop.poi_id === null && stop.title ? (
             <InlineEdit
@@ -221,18 +222,18 @@ function StopRow({
         <div className="flex flex-wrap items-baseline gap-x-2 text-[0.8125rem] text-muted-foreground">
           {!!stop.duration_min && length}
           {legKm !== null && <span className="tabular">{formatKm(legKm)} from the last stop</span>}
-          {clash && <span className="text-warning">Starts before the last stop ends</span>}
+          {clash && <span className="text-warning">Starts before an earlier stop ends</span>}
           {!stop.duration_min && length}
           {!stop.note && note}
         </div>
         {stop.note && note}
       </div>
       {stop.poi_image_url && (
-        <img src={stop.poi_image_url} alt="" loading="lazy" className="size-12 shrink-0 rounded-sm object-cover" />
+        <img src={stop.poi_image_url} alt="" loading="lazy" className="size-12 shrink-0 rounded-sm object-cover max-sm:size-10" />
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="reveal" aria-label={`More for ${name}`}><MoreHorizontal /></Button>
+          <Button variant="ghost" size="icon" className="reveal max-sm:-ml-1.5" aria-label={`More for ${name}`}><MoreHorizontal /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-h-80 overflow-y-auto">
           <DropdownMenuItem disabled={i === 0} onSelect={() => actions.moveStop(stop.id, day.id, i - 1)}><ArrowUp /> Move up</DropdownMenuItem>
@@ -264,12 +265,12 @@ function BookingRow({ booking, moment, time }: { booking: Booking; moment: "star
   const label = momentLabel(booking.type, moment);
   const where = bookingWhere(booking);
   return (
-    <li className="flex gap-2 py-2 pl-7 pr-5 max-sm:pl-5">
-      <span className="tabular mt-0.5 w-12 shrink-0 text-sm leading-6">{time}</span>
+    <li className="flex gap-2 py-2 pl-7 pr-5 max-sm:gap-1.5 max-sm:pl-5">
+      <span className="tabular mt-0.5 w-12 shrink-0 text-sm leading-6 max-sm:w-10">{time}</span>
       <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
         <BookingIcon type={booking.type} className="size-3.5" />
       </span>
-      <div className="min-w-0 flex-1 pl-1">
+      <div className="min-w-0 flex-1 pl-1 max-sm:pl-0">
         <div className="flex min-h-7 items-center text-sm font-medium"><span className="truncate">{label ? `${label}: ` : ""}{booking.title}</span></div>
         {where && <p className="truncate text-[0.8125rem] text-muted-foreground">{where}</p>}
       </div>

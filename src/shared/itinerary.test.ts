@@ -37,6 +37,14 @@ test("moving a trip with a gap keeps the gap", () => {
   assert.deepEqual(redate(gapped, "2027-01-14", "2027-01-15"), ["2027-01-15", "2027-01-21"]);
 });
 
+test("an undated day does not hide a gap, nor make one", () => {
+  const gapped = ["2027-01-14", null, "2027-01-20"];
+  assert.equal(isConsecutive(gapped), false);
+  assert.deepEqual(redate(gapped, "2027-01-14", "2027-01-15"), ["2027-01-15", null, "2027-01-21"]);
+  assert.equal(isConsecutive(["2027-01-14", null, "2027-01-16"]), true);
+  assert.equal(isConsecutive([null, "2027-01-15", "2027-01-16"]), true);
+});
+
 test("a booking sits between the stops around it; untimed ones open the day", () => {
   const day = "2027-01-14";
   const entries = buildTimeline(day, [stop("10:00"), stop("16:00")], [
@@ -58,6 +66,11 @@ test("a stay checks out on its last day, and a day trip does not end twice", () 
 test("stops keep the planner's order, and an overlap is flagged", () => {
   const entries = buildTimeline(null, [stop("09:00", 90), stop("10:00", 30), stop(null), stop("10:30")], []);
   assert.deepEqual(entries.map((e) => e.kind === "stop" && e.clash), [false, true, false, false]);
+});
+
+test("a short stop inside a long one does not end the long one", () => {
+  const entries = buildTimeline(null, [stop("09:00", 180), stop("10:00", 30), stop("11:00", 30), stop("12:00")], []);
+  assert.deepEqual(entries.map((e) => e.kind === "stop" && e.clash), [false, true, true, false]);
 });
 
 test("distance skips stops that are not on the map", () => {

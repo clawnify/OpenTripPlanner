@@ -42,12 +42,13 @@ export function BookingDialog({
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  // Filled in as it opens and not again: the trip can change underneath while someone types.
   useEffect(() => {
     if (!open) return;
     setType("flight");
     setProblem(null);
     setF({ ...BLANK, start_date: trip.start_date ?? "", currency });
-  }, [open, trip.start_date, currency]);
+  }, [open]);
 
   const words = bookingWords(type);
   const text = (key: keyof typeof BLANK) => ({

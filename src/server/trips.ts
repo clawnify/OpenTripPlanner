@@ -2,6 +2,7 @@ import { createRoute, pageParams, PageQuery, publicOrigin, z } from "@clawnify/a
 import type { Context } from "hono";
 import { get, query, run } from "./db";
 import type { App } from "./index";
+import { dropUpload } from "./uploads";
 import {
   addDays, BOOKING_TYPES, daysBetween, isConsecutive, isDate, MAX_DAYS, redate, sumCosts, type Point,
 } from "../shared/itinerary";
@@ -425,6 +426,7 @@ export function registerTrips(app: App) {
         await plan.apply();
       }
       await run(`UPDATE trips SET ${set.sql} WHERE id = ?`, [...set.params, id]);
+      if (d.cover_url !== undefined && d.cover_url !== trip.cover_url) await dropUpload(trip.cover_url);
       return c.json({ trip: await tripDetail(c, (await getTripRow(id))!) }, 200);
     },
   );
@@ -439,8 +441,11 @@ export function registerTrips(app: App) {
       responses: { 200: ok("Deleted", Done), 404: fail("No such trip") },
     }),
     async (c) => {
-      const r = await run("DELETE FROM trips WHERE id = ?", [c.req.valid("param").id]);
-      if (!r.changes) return c.json({ error: "Trip not found" }, 404);
+      const { id } = c.req.valid("param");
+      const trip = await getTripRow(id);
+      if (!trip) return c.json({ error: "Trip not found" }, 404);
+      await run("DELETE FROM trips WHERE id = ?", [id]);
+      await dropUpload(trip.cover_url);
       return c.json({ ok: true as const }, 200);
     },
   );
