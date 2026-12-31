@@ -103,6 +103,13 @@ export function MapPage() {
     setDialogOpen(true);
   }
 
+  /** Drop a filter that hides a new place: it would look as if nothing was added. */
+  function unhide(poi: Poi) {
+    setCats((prev) => (prev.size > 0 && (poi.category_id == null || !prev.has(poi.category_id)) ? new Set() : prev));
+    if (!poi.favorite) setOnlyFavorite(false);
+    if (poi.visited) setOnlyUnvisited(false);
+  }
+
   async function addFound(f: FoundPlace) {
     setSearching(false);
     try {
@@ -110,9 +117,7 @@ export function MapPage() {
         name: f.name, address: f.address || null, lat: f.lat, lng: f.lng,
         category_id: categories.find((cat) => cat.icon === f.icon)?.id ?? null,
       });
-      // A filter that hides the new place would make it look as if nothing was added.
-      if (cats.size > 0 && (poi.category_id == null || !cats.has(poi.category_id))) setCats(new Set());
-      setOnlyFavorite(false);
+      unhide(poi);
       setAdded(poi);
     } catch (err) {
       app.setError((err as Error).message);
@@ -193,7 +198,7 @@ export function MapPage() {
         )}
       </div>
 
-      <PoiDialog open={dialogOpen} onOpenChange={setDialogOpen} poi={editing} draft={draft} />
+      <PoiDialog open={dialogOpen} onOpenChange={setDialogOpen} poi={editing} draft={draft} onSaved={(p) => { if (!editing) unhide(p); }} />
     </div>
   );
 }
