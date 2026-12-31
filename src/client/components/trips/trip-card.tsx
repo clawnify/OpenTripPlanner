@@ -36,19 +36,22 @@ export function TripCard({
         </div>
         <InlineEdit multiline label="Notes" placeholder="Set notes" value={trip.notes} onSave={(notes) => void onSave({ notes })} className="text-sm" />
       </div>
-      <dl className="grid grid-cols-2 border-t border-rule sm:grid-cols-[repeat(3,minmax(5.5rem,1fr))_minmax(0,auto)]">
-        <Metric label={trip.days.length === 1 ? "Day" : "Days"} value={trip.days.length} />
-        <Metric label={stops === 1 ? "Stop" : "Stops"} value={stops} />
-        <Metric label={trip.bookings.length === 1 ? "Booking" : "Bookings"} value={trip.bookings.length} />
-        <Metric label="Cost so far" value={cost.length ? cost.map((c, i) => <Fragment key={c}>{i > 0 && " + "}<span className="whitespace-nowrap">{c}</span></Fragment>) : "–"} />
-      </dl>
+      {/* By the card's own width: beside the map it is narrow in a wide window. */}
+      <div className="@container">
+        <dl className="grid grid-cols-2 border-t border-rule @lg:grid-cols-[repeat(3,minmax(5.5rem,1fr))_minmax(0,auto)]">
+          <Metric label={trip.days.length === 1 ? "Day" : "Days"} value={trip.days.length} />
+          <Metric label={stops === 1 ? "Stop" : "Stops"} value={stops} />
+          <Metric label={trip.bookings.length === 1 ? "Booking" : "Bookings"} value={trip.bookings.length} />
+          <Metric label="Cost so far" value={cost.length ? cost.map((c, i) => <Fragment key={c}>{i > 0 && " + "}<span className="whitespace-nowrap">{c}</span></Fragment>) : "–"} />
+        </dl>
+      </div>
     </Card>
   );
 }
 
 function Metric({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col-reverse justify-end border-rule px-5 py-3 max-sm:odd:border-r max-sm:[&:nth-child(n+3)]:border-t sm:border-r sm:last:border-r-0">
+    <div className="flex min-w-0 flex-col-reverse justify-end border-rule px-5 py-3 @max-lg:odd:border-r @max-lg:[&:nth-child(n+3)]:border-t @lg:border-r @lg:last:border-r-0">
       <dt className="text-[0.8125rem] text-muted-foreground">{label}</dt>
       <dd className="tabular text-xl font-semibold">{value}</dd>
     </div>

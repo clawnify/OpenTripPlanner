@@ -106,10 +106,14 @@ export function MapPage() {
   async function addFound(f: FoundPlace) {
     setSearching(false);
     try {
-      setAdded(await app.createPoi({
+      const poi = await app.createPoi({
         name: f.name, address: f.address || null, lat: f.lat, lng: f.lng,
         category_id: categories.find((cat) => cat.icon === f.icon)?.id ?? null,
-      }));
+      });
+      // A filter that hides the new place would make it look as if nothing was added.
+      if (cats.size > 0 && (poi.category_id == null || !cats.has(poi.category_id))) setCats(new Set());
+      setOnlyFavorite(false);
+      setAdded(poi);
     } catch (err) {
       app.setError((err as Error).message);
     }
