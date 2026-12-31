@@ -2,25 +2,26 @@
   "shots": [
     {
       "name": "trips",
-      "caption": "Every trip as a card, with where it goes, its dates and how many days and stops it has.",
-      "path": "/trips",
+      "caption": "Every trip as a card, upcoming first, with its route and the photos of its places.",
+      "path": "/",
       "steps": []
     },
     {
       "name": "itinerary",
-      "caption": "A trip day by day: each stop with its arrival time, how long it takes and a note.",
+      "caption": "A trip day by day beside its map: flights, the stay and each stop in one order, with the distance between them.",
       "path": "/trips/1",
       "steps": [
         {
-          "scroll": {
-            "by": 690
+          "click": {
+            "text": "Day 1",
+            "selector": "[aria-label=\"Show on the map\"] button"
           }
         }
       ]
     },
     {
       "name": "place",
-      "caption": "Open a saved place to change its category, price, rating and notes.",
+      "caption": "Open a saved place to change its photo, category, price, rating and notes.",
       "path": "/places",
       "steps": [
         {
@@ -32,8 +33,8 @@
     },
     {
       "name": "new-trip",
-      "caption": "Start a trip with its destination, dates, a colour and notes.",
-      "path": "/trips",
+      "caption": "Start a trip with where and when. The days appear on their own.",
+      "path": "/",
       "steps": [
         {
           "click": {
@@ -44,28 +45,28 @@
     },
     {
       "name": "add-stop-video",
-      "caption": "Find a saved place and add it to a day of the trip.",
-      "alt": "A recording of a trip's itinerary: the cursor opens Add stop on day 1, searches the saved places for 'view', picks Old Town Viewpoint and adds it, and the stop appears at the end of day 1.",
+      "caption": "Search a place, add it to a day of the trip, and see it land on the map.",
+      "alt": "A recording of a trip's plan beside its map: the cursor opens Add a stop on day 1, searches for 'view', picks Old Town Viewpoint from the saved places, and the stop appears at the end of day 1 and on the map.",
       "video": true,
       "path": "/trips/1",
       "steps": [
         {
-          "scroll": {
-            "by": 650
+          "click": {
+            "text": "Day 1",
+            "selector": "[aria-label=\"Show on the map\"] button"
           },
-          "seconds": 1
+          "seconds": 1.5
         },
         {
           "click": {
-            "text": "Stop",
-            "selector": "button"
+            "selector": "[aria-label=\"Add a stop to day 1\"]"
           },
           "seconds": 1
         },
         {
           "type": {
             "into": {
-              "selector": "[role=dialog] [placeholder=\"Search saved places…\"]"
+              "selector": "[placeholder=\"Search a place, or type anything\"]"
             },
             "text": "view",
             "frames": 6
@@ -75,14 +76,7 @@
         {
           "click": {
             "text": "Old Town Viewpoint",
-            "selector": "[role=dialog] button"
-          },
-          "seconds": 1.2
-        },
-        {
-          "click": {
-            "text": "Add stop",
-            "selector": "[role=dialog] button"
+            "selector": "[role=option]"
           },
           "seconds": 3.5
         }

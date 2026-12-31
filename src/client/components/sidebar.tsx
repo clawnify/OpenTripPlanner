@@ -9,9 +9,8 @@ const sections: { heading: string; items: NavItem[] }[] = [
   {
     heading: "Plan",
     items: [
-      { id: "home", label: "Map", href: "/", home: true, match: () => false },
+      { id: "trips", label: "Trips", href: "/", home: true, icon: "calendar-days", match: (r) => r.name === "trips" || r.name === "trip" },
       { id: "map", label: "Map", href: "/map", icon: "map", match: (r) => r.name === "map" },
-      { id: "trips", label: "Trips", href: "/trips", icon: "calendar-days", match: (r) => r.name === "trips" || r.name === "trip" },
       { id: "places", label: "Places", href: "/places", icon: "star", match: (r) => r.name === "places" },
     ],
   },
@@ -34,11 +33,10 @@ export function Sidebar({
   const active = sections.flatMap((s) => s.items).find((item) => item.match(route))?.id;
   // One <AppNav>: inside Clawnify the dashboard draws this navigation, and
   // anywhere else the SDK draws it as the planner's own sidebar (a strip on
-  // phones). The map is the home screen: the app's name opens it, and it keeps
-  // its own row as well.
+  // phones). The trips are the home screen.
   return (
     <AppNav
-      title="Trip Planner"
+      title="Trips"
       icon="map"
       active={active}
       groups={sections.map((section, i) => ({

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { reportLocation } from "@clawnify/app/client";
+import { reportLocation, useHostNavigate } from "@clawnify/app/client";
 
 export type Route =
   | { name: "map" }
@@ -11,8 +11,8 @@ export type Route =
   | { name: "not-found" };
 
 function parse(path: string): Route {
-  if (path === "/" || path === "/map") return { name: "map" };
-  if (path === "/trips") return { name: "trips" };
+  if (path === "/" || path === "/trips") return { name: "trips" };
+  if (path === "/map") return { name: "map" };
   const m = path.match(/^\/trips\/(\d+)$/);
   if (m) return { name: "trip", id: parseInt(m[1], 10) };
   if (path === "/places") return { name: "places" };
@@ -29,6 +29,9 @@ export function useRouter() {
     window.history.pushState(null, "", to);
     setPath(to);
   }, []);
+
+  // The dashboard's navigation and links in its chat open screens here.
+  useHostNavigate(navigate);
 
   useEffect(() => {
     const handler = () => setPath(window.location.pathname);

@@ -1,3 +1,5 @@
+import { get } from "./db";
+
 let _bucket: R2Bucket;
 
 export function initUploads(bucket: R2Bucket) {
@@ -28,4 +30,18 @@ export async function getUpload(
 export async function deleteUpload(filename: string): Promise<void> {
   const safe = filename.replace(/[^a-zA-Z0-9._-]/g, "");
   await _bucket.delete(safe);
+}
+
+/**
+ * Delete a photo a place or a trip no longer shows. Only one of ours, and only
+ * once nothing else shows it: a trip's cover can be the photo of its best place.
+ */
+export async function dropUpload(url: string | null | undefined): Promise<void> {
+  // Only the exact address an upload is served at: any other spelling of it would miss the check below.
+  const file = url?.match(/^\/api\/uploads\/([a-zA-Z0-9._-]+)$/)?.[1];
+  if (!file) return;
+  try {
+    const used = await get("SELECT 1 FROM pois WHERE image_url = ? UNION ALL SELECT 1 FROM trips WHERE cover_url = ? LIMIT 1", [url, url]);
+    if (!used) await deleteUpload(file);
+  } catch { /* best-effort: a file left behind is better than a failed save */ }
 }

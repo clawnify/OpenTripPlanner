@@ -4,22 +4,54 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /**
- * A destructive button that asks first, in a dialog that names the object and
- * says what is lost (DESIGN.md → Interaction). Native confirm() is blocked
- * when the app runs inside an embedded workspace frame, where it silently
- * returns false and the delete never happens.
+ * Asks before something is lost: it names the object and says what goes
+ * (DESIGN.md → Interaction). Native confirm() is blocked when the app runs
+ * inside an embedded workspace frame, where it silently returns false and the
+ * delete never happens.
  */
-export function ConfirmButton({
-  prompt,
-  description,
-  confirmLabel = "Delete",
-  onConfirm,
-  children,
-  ...button
-}: Omit<ButtonProps, "onClick"> & {
+export function ConfirmDialog({
+  open, onOpenChange, prompt, description, confirmLabel = "Delete", onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   /** Names the object: `Delete "3 Days in Lisbon"?` */
   prompt: string;
   /** What is lost. */
+  description?: string;
+  confirmLabel?: string;
+  onConfirm: () => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent role="alertdialog" className="sm:max-w-md">
+        <form
+          className="min-w-0 space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onOpenChange(false);
+            onConfirm();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{prompt}</DialogTitle>
+            {description && <DialogDescription>{description}</DialogDescription>}
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" variant="destructive" autoFocus>{confirmLabel}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** A destructive button that asks first. */
+export function ConfirmButton({
+  prompt, description, confirmLabel, onConfirm, children, ...button
+}: Omit<ButtonProps, "onClick"> & {
+  prompt: string;
   description?: string;
   confirmLabel?: string;
   onConfirm: () => void;
@@ -41,28 +73,10 @@ export function ConfirmButton({
           <TooltipContent>{label}</TooltipContent>
         </Tooltip>
       ) : trigger}
-      <Dialog open={asking} onOpenChange={setAsking}>
-        <DialogContent role="alertdialog" className="sm:max-w-md">
-          <form
-            className="min-w-0 space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setAsking(false);
-              onConfirm();
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>{prompt}</DialogTitle>
-              {description && <DialogDescription>{description}</DialogDescription>}
-            </DialogHeader>
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setAsking(false)}>Cancel</Button>
-              <Button type="submit" variant="destructive" autoFocus>{confirmLabel}</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={asking} onOpenChange={setAsking} prompt={prompt} description={description}
+        confirmLabel={confirmLabel} onConfirm={onConfirm}
+      />
     </>
   );
 }
