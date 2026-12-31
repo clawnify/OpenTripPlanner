@@ -41,7 +41,7 @@ export interface SeedPoi {
   visited: number;
   favorite: number;
   rating: number;
-  /** A file in public/, so a new planner opens with photos before it fetches any. */
+  /** An SVG in public/, so a new planner opens with photos before it fetches any. A .jpg would not be installed. */
   image: string;
   credit: string;
   source: string;
@@ -49,15 +49,15 @@ export interface SeedPoi {
 
 export const SEED_POIS: readonly SeedPoi[] = [
   { name: "Belém Tower", category: "Activities", lat: 38.6916, lng: -9.2160, address: "Av. Brasília, Lisbon", price: 8, currency: "EUR", visited: 0, favorite: 1, rating: 5,
-    image: "/samples/belem-tower.jpg", credit: "Szilas, CC0", source: "https://commons.wikimedia.org/wiki/File:Torre_de_Bel%C3%A9m_2006-01-03_Lisbon_01.jpg" },
+    image: "/samples/belem-tower.svg", credit: "Szilas, CC0", source: "https://commons.wikimedia.org/wiki/File:Torre_de_Bel%C3%A9m_2006-01-03_Lisbon_01.jpg" },
   { name: "Time Out Market", category: "Food", lat: 38.7077, lng: -9.1459, address: "Av. 24 de Julho 49, Lisbon", price: null, currency: "EUR", visited: 0, favorite: 1, rating: 5,
-    image: "/samples/time-out-market.jpg", credit: "Ji Soo Song, CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Lisbon_Time_Out_Market_(48679798813).jpg" },
+    image: "/samples/time-out-market.svg", credit: "Ji Soo Song, CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Lisbon_Time_Out_Market_(48679798813).jpg" },
   { name: "Jerónimos Monastery", category: "Activities", lat: 38.6979, lng: -9.2065, address: "Praça do Império, Lisbon", price: 10, currency: "EUR", visited: 0, favorite: 0, rating: 5,
-    image: "/samples/jeronimos-monastery.jpg", credit: "Jakub Hałun, CC BY 4.0", source: "https://commons.wikimedia.org/wiki/File:Jer%C3%B3nimos_Monastery_in_Bel%C3%A9m,_Lisbon,_20250604_1343_9263.jpg" },
+    image: "/samples/jeronimos-monastery.svg", credit: "Jakub Hałun, CC BY 4.0", source: "https://commons.wikimedia.org/wiki/File:Jer%C3%B3nimos_Monastery_in_Bel%C3%A9m,_Lisbon,_20250604_1343_9263.jpg" },
   { name: "Alfama", category: "Activities", lat: 38.7128, lng: -9.1287, address: "Alfama, Lisbon", price: null, currency: "EUR", visited: 0, favorite: 1, rating: 4,
-    image: "/samples/alfama.jpg", credit: "Jakub Hałun, CC BY 4.0", source: "https://commons.wikimedia.org/wiki/File:View_from_Miradouro_de_Santa_Luzia,_Lisbon,_20250606_1956_0415.jpg" },
+    image: "/samples/alfama.svg", credit: "Jakub Hałun, CC BY 4.0", source: "https://commons.wikimedia.org/wiki/File:View_from_Miradouro_de_Santa_Luzia,_Lisbon,_20250606_1956_0415.jpg" },
   { name: "LX Factory", category: "Shopping", lat: 38.7016, lng: -9.1786, address: "R. Rodrigues de Faria 103, Lisbon", price: null, currency: "EUR", visited: 0, favorite: 0, rating: 4,
-    image: "/samples/lx-factory.jpg", credit: "Bex Walton, CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:LX_Factory_(22342591986).jpg" },
+    image: "/samples/lx-factory.svg", credit: "Bex Walton, CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:LX_Factory_(22342591986).jpg" },
 ];
 
 export const SEED_TRIP = {
