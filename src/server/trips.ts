@@ -443,9 +443,9 @@ export function registerTrips(app: App) {
     async (c) => {
       const { id } = c.req.valid("param");
       const trip = await getTripRow(id);
-      if (!trip) return c.json({ error: "Trip not found" }, 404);
-      await run("DELETE FROM trips WHERE id = ?", [id]);
-      await dropUpload(trip.cover_url);
+      const r = await run("DELETE FROM trips WHERE id = ?", [id]);
+      if (!r.changes) return c.json({ error: "Trip not found" }, 404);
+      await dropUpload(trip?.cover_url);
       return c.json({ ok: true as const }, 200);
     },
   );

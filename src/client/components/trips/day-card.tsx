@@ -197,8 +197,8 @@ function StopRow({
         <InlineEdit
           type="time" label={`Time at ${name}`} placeholder="Time" value={stop.arrive_time}
           onSave={(arrive_time) => actions.updateStop(stop.id, { arrive_time })}
-          className={cn("tabular h-6 text-sm", clash && "text-warning")}
-          inputClassName="mx-0 w-full max-sm:w-36"
+          className={cn("tabular h-6 max-w-none text-sm", clash && "text-warning")}
+          inputClassName="mx-0 w-full max-w-full max-sm:w-36"
         />
       </div>
       <span
